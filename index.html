@@ -333,6 +333,8 @@ function showItem(id){
     </div>
     ${[["Supplier",it.supplier],["Ordered",it.orderDate],["Arrival",it.arrivalDate],["Item cost",it.cost!==undefined?peso(it.cost):""],["Shipping/fees",+it.shipping?peso(it.shipping):""]].filter(x=>x[1]).map(([k,v])=>`<div class="meta"><b>${k}:</b> ${esc(v)}</div>`).join("")}
     ${it.notes?`<div class="note" style="margin-top:10px;white-space:pre-wrap">${esc(it.notes)}</div>`:""}
+    ${(it.shopPhoto||(it.samples||[]).length||it.description)?`<h2>🛍 Shop listing</h2><div style="display:flex;gap:8px;flex-wrap:wrap">${[it.shopPhoto,...(it.samples||[])].filter(Boolean).map(s=>`<div style="width:70px;height:70px;border-radius:10px;overflow:hidden;background:var(--soft)">${imgTag(s,'style="width:100%;height:100%;object-fit:cover"')}</div>`).join("")}</div>${it.description?`<div class="note" style="margin-top:8px;white-space:pre-wrap">${esc(it.description)}</div>`:""}`:""}
+    ${it.status==="In stock"&&calc(it).left>0?`<p><a class="btn sm" target="_blank" href="${SHOP_BASE}#item-${esc(it.id)}">👀 View in shop</a></p>`:""}
     <h2>Sales (${(it.sales||[]).length})</h2>
     ${(it.sales||[]).length?`<div class="tablewrap"><table><tr><th>Buyer</th><th class="n">Qty</th><th class="n">Amount</th><th class="n">Paid</th><th>Method</th></tr>${it.sales.map(s=>`<tr><td>${esc(s.buyer)}${s.personal?' <span class="badge b-warn">personal</span>':""}${s.note?`<div class="meta">${esc(s.note)}</div>`:""}</td><td class="n">${s.qty}</td><td class="n">${peso(s.amount)}</td><td class="n ${(+s.paid||0)<(+s.amount||0)&&!s.personal?'neg':''}">${peso(s.paid)}</td><td class="meta">${esc(s.method||"")}</td></tr>`).join("")}</table></div>`:`<div class="muted">No sales yet.</div>`}
   </div>
@@ -365,8 +367,17 @@ function editItem(id){
     <label>Order date<input id="f_orderDate" type="date" value="${esc(draft.orderDate)}"></label>
     <label>Arrival date<input id="f_arrivalDate" type="date" value="${esc(draft.arrivalDate)}"></label>
     <label class="full">Notes (private)<textarea id="f_notes">${esc(draft.notes)}</textarea></label>
-    <label class="full">Shop description (shown to buyers)<textarea id="f_description" placeholder="e.g. Sealed box, 6 designs + 1 secret">${esc(draft.description||"")}</textarea></label>
     <div class="full note" id="live"></div>
+  </div>
+  <h2>🛍 Shop listing <span class="meta" style="font-weight:600">— what buyers see</span></h2>
+  <div class="form">
+    <div class="full photo-pick"><div class="pv" id="spv" style="width:110px;height:110px">${draft.shopPhoto?imgTag(draft.shopPhoto):"🧸"}</div>
+      <div style="display:flex;flex-direction:column;gap:6px"><b style="font-size:13px">Shop preview photo</b><span class="meta" style="font-size:12px">Main photo in the shop (square looks best). If empty, the inventory photo is used.</span>
+      <div class="chips"><label class="btn sm">Upload preview<input type="file" accept="image/*" id="shopPhotoIn" hidden></label>
+      ${draft.shopPhoto?`<button class="btn sm danger" type="button" onclick="draft.shopPhoto='';document.getElementById('spv').innerHTML='🧸'">Remove</button>`:""}</div></div></div>
+    <div class="full"><b style="font-size:13px">Sample photos</b> <span class="meta" style="font-size:12px">— designs, secret figure, unboxing pics (up to 8)</span>
+      <div id="samplesBox" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"></div></div>
+    <label class="full">Shop description (shown to buyers)<textarea id="f_description" style="min-height:110px" placeholder="e.g. Sealed box of 6 · 6 designs + 1 secret figure&#10;Size: about 7cm&#10;Brand new & authentic">${esc(draft.description||"")}</textarea></label>
   </div>
   <h2 style="display:flex;justify-content:space-between;align-items:center">Sales / buyers <button class="btn sm" type="button" onclick="addSaleRow()">＋ Add buyer</button></h2>
   <div class="sale sale-h"><span>Buyer</span><span>Qty</span><span>Amount ₱</span><span>Paid ₱</span><span>Method</span><span></span></div>
@@ -376,10 +387,18 @@ function editItem(id){
   <div class="dlg-f"><button class="btn" onclick="${isNew?"dlg.close()":`showItem('${draft.id}')`}">Cancel</button><button class="btn primary" onclick="saveItem(${isNew})">Save</button></div>`;
   renderSaleRows();
   if(!dlg.open)dlg.showModal();
+  draft.samples=draft.samples||[];renderSamples();
+  document.getElementById("shopPhotoIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;draft.shopPhoto=await compress(f,1000,.82);document.getElementById("spv").innerHTML=imgTag(draft.shopPhoto);};
   document.getElementById("photoIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;draft.photo=await compress(f);document.getElementById("pv").innerHTML=`<img src="${draft.photo}">`;};
   dlg.querySelectorAll(".form input,.form select").forEach(el=>el.addEventListener("input",live));live();
   if(isNew)setTimeout(()=>document.getElementById("f_name").focus(),50);
 }
+function renderSamples(){
+  const box=document.getElementById("samplesBox");if(!box)return;
+  box.innerHTML=draft.samples.map((s,i)=>`<div style="position:relative;width:78px;height:78px;border-radius:10px;overflow:hidden;background:var(--soft)">${imgTag(s,'style="width:100%;height:100%;object-fit:cover"')}<button type="button" onclick="draft.samples.splice(${i},1);renderSamples()" style="position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:22px;height:22px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer">×</button></div>`).join("")
+   +(draft.samples.length<8?`<label class="btn" style="width:78px;height:78px;display:flex;align-items:center;justify-content:center;font-size:26px;padding:0">＋<input type="file" accept="image/*" multiple hidden onchange="addSamples(this.files)"></label>`:"");
+}
+async function addSamples(files){for(const f of [...files].slice(0,8-draft.samples.length)){draft.samples.push(await compress(f,1000,.8));}renderSamples();}
 function readForm(){["name","category","batch","status","supplier","orderDate","arrivalDate","notes","description"].forEach(k=>draft[k]=document.getElementById("f_"+k).value.trim());
   ["qty","price","cost","shipping"].forEach(k=>draft[k]=+document.getElementById("f_"+k).value||0);}
 function live(){readForm();const c=calc(draft);document.getElementById("live").innerHTML=
@@ -656,11 +675,11 @@ async function push(force=false){
   try{
     setSync("⟳ Saving…","b-warn");
     // upload any new photos to Google Drive first
+    const up=async(d,name)=>{const r=await api("photo",{dataUrl:d,name});PHOTO_CACHE[r.id]=d;return "drive:"+r.id;};
     for(const it of S.items){
-      if(it.photo&&it.photo.startsWith("data:")){
-        const r=await api("photo",{dataUrl:it.photo,name:it.name});
-        PHOTO_CACHE[r.id]=it.photo;it.photo="drive:"+r.id;await saveLocal();
-      }
+      if(it.photo&&it.photo.startsWith("data:")){it.photo=await up(it.photo,it.name);await saveLocal();}
+      if(it.shopPhoto&&it.shopPhoto.startsWith("data:")){it.shopPhoto=await up(it.shopPhoto,it.name+"-shop");await saveLocal();}
+      if(it.samples)for(let i=0;i<it.samples.length;i++)if(it.samples[i].startsWith("data:")){it.samples[i]=await up(it.samples[i],it.name+"-sample");await saveLocal();}
     }
     const r=await api("save",{data:cleanForCloud(S),baseVersion:S.version||"",force});
     if(r.conflict){
@@ -675,7 +694,9 @@ async function push(force=false){
   finally{pushing=false;if(pushAgain){pushAgain=false;push();}}
 }
 async function applyRemote(d){
-  S.items=d.items||[];S.expenses=d.expenses||[];if(d.shop){S.shop=d.shop;if(S.shop.shopName==="Unbox Ka Na!"){S.shop.shopName="Pop Cart: Unbox na";S.shop.tagline="Cute plushies & blind boxes — sealed, authentic, and ready for a cozy new home 🧸";setTimeout(()=>save(),500);}}S.orders=d.orders||[];S.bugs=d.bugs||[];S.version=d.version||"";S.pending=false;
+  const oldItems=S.items||[];S.items=d.items||[];
+  S.items.forEach(it=>{if(!("shopPhoto" in it)){const o=oldItems.find(x=>x.id===it.id);if(o){it.shopPhoto=o.shopPhoto||"";it.samples=o.samples||[];}}});
+  S.expenses=d.expenses||[];if(d.shop){S.shop=d.shop;if(S.shop.shopName==="Unbox Ka Na!"){S.shop.shopName="Pop Cart: Unbox na";S.shop.tagline="Cute plushies & blind boxes — sealed, authentic, and ready for a cozy new home 🧸";setTimeout(()=>save(),500);}}S.orders=d.orders||[];S.bugs=d.bugs||[];S.version=d.version||"";S.pending=false;
   await saveLocal();render();setSync("☁︎ Synced","b-good");
 }
 async function pull(manual=false){

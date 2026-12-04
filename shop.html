@@ -82,6 +82,24 @@ h1,h2,h3,.name,.price,.btn,.brand{font-family:"Fredoka","Nunito",sans-serif}
 .stepper button:disabled{opacity:.4}
 .stepper span{min-width:32px;text-align:center;font:700 16px "Fredoka";color:var(--ink)}
 .wiggle{animation:wiggle .4s ease}
+.card .ph,.card .name{cursor:pointer}
+.card .more{font:800 12px "Nunito";color:var(--pink-d);cursor:pointer}
+.detail{display:grid;grid-template-columns:1.1fr 1fr;gap:22px;align-items:start;animation:pop .35s ease}
+.gallery .main{position:relative;background:#fff;border:3px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);aspect-ratio:1/1;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:80px}
+.gallery .main img{width:100%;height:100%;object-fit:contain;background:var(--pink-l)}
+.gallery .nav{position:absolute;top:50%;transform:translateY(-50%);border:0;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.9);color:var(--pink-d);font:700 22px "Fredoka";cursor:pointer;box-shadow:0 3px 0 var(--line)}
+.gallery .nav.l{left:10px}.gallery .nav.r{right:10px}
+.thumbs{display:flex;gap:8px;margin-top:12px;overflow-x:auto;padding-bottom:4px}
+.thumbs button{flex:0 0 66px;height:66px;border-radius:14px;overflow:hidden;border:3px solid var(--line);padding:0;background:var(--pink-l);cursor:pointer}
+.thumbs button.on{border-color:var(--pink)}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+.info{background:#fff;border:3px dashed var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 5px 0 #ffeaf3}
+.info h2{margin:0;font-size:28px;color:var(--ink)}
+.info .cat{color:var(--ink2);font-weight:800;margin-top:2px}
+.info .desc-full{white-space:pre-wrap;color:var(--ink);font-weight:700;margin:14px 0;line-height:1.6}
+.info .chips2{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.info .chips2 span{background:var(--lav-l);color:var(--ink);font:800 12.5px "Nunito";padding:5px 11px;border-radius:999px}
+@media (max-width:760px){.detail{grid-template-columns:1fr}.info h2{font-size:24px}}
 
 /* ---------- cart bar ---------- */
 .cartbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:5;width:min(560px,calc(100% - 24px));background:#fff;border:3px solid var(--line);border-radius:999px;padding:8px 8px 8px 18px;box-shadow:0 6px 0 var(--line),0 16px 34px rgba(255,143,191,.3);display:none;animation:pop .35s ease}
@@ -204,7 +222,9 @@ async function init() {
     setBrand(SHOP.shopName || "Pop Cart: Unbox na"); document.title = SHOP.shopName || "Pop Cart: Unbox na";
     $("tagline").textContent = SHOP.tagline || "";
     if (SHOP.announcement) { $("announce").hidden = false; $("announce").textContent = SHOP.announcement; }
-    renderFooter(); renderList();
+    renderFooter();
+    const hm = /^#item-(.+)$/.exec(location.hash);
+    if (hm && ITEMS.some(i => i.id === decodeURIComponent(hm[1]))) openItem(decodeURIComponent(hm[1])); else renderList();
   } catch (e) { $("main").innerHTML = `<div class="empty">Couldn't load the shop right now. Please try again in a moment.<br><small>${esc(e.message)}</small></div>`; SHOP = SHOP || {}; renderFooter(); }
 }
 const BAKED_CONTACTS = {phone: "+63 955 160 2699", email: "popcartunboxna@gmail.com", messenger: "https://m.me/61597322965424", facebook: "https://www.facebook.com/61597322965424"};
@@ -226,17 +246,58 @@ function renderFooter() {
 /* ---------- product list ---------- */
 function renderList() {
   VIEW = "list"; window.scrollTo(0, 0);
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   if (String(SHOP.open).toLowerCase() === "no") { $("main").innerHTML = `<div class="empty"><svg viewBox="0 0 120 120"><circle cx="28" cy="30" r="19" fill="#f4c7a1"/><circle cx="92" cy="30" r="19" fill="#f4c7a1"/><ellipse cx="60" cy="66" rx="50" ry="45" fill="#f9d8bb"/><ellipse cx="38" cy="78" rx="8" ry="5" fill="#ffadc8"/><ellipse cx="82" cy="78" rx="8" ry="5" fill="#ffadc8"/><path d="M37 62 q6 5 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M71 62 q6 5 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="76" rx="5" ry="3.6" fill="#5a4152"/><text x="96" y="20" font-size="16" fill="#c9b6ff" font-family="Fredoka">z z</text></svg> The plushies are napping 🌙<br>Shop is closed right now — check back soon!</div>`; updateCart(); return; }
   if (!ITEMS.length) { $("main").innerHTML = `<div class="empty"><svg viewBox="0 0 120 120"><circle cx="28" cy="30" r="19" fill="#f4c7a1"/><circle cx="92" cy="30" r="19" fill="#f4c7a1"/><ellipse cx="60" cy="66" rx="50" ry="45" fill="#f9d8bb"/><ellipse cx="38" cy="78" rx="8" ry="5" fill="#ffadc8"/><ellipse cx="82" cy="78" rx="8" ry="5" fill="#ffadc8"/><path d="M37 62 q6 5 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M71 62 q6 5 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="76" rx="5" ry="3.6" fill="#5a4152"/><text x="96" y="20" font-size="16" fill="#c9b6ff" font-family="Fredoka">z z</text></svg> All the plushies found new homes! 💗<br>New drops coming soon ✨</div>`; updateCart(); return; }
   $("main").innerHTML = `<h2 class="sec-title">✿ Ready to adopt ✿</h2><p class="sec-sub">Fresh plushies & blind boxes, waiting for a cozy home</p><div class="grid">${ITEMS.map(it => `
-    <div class="card"><span class="sticker ${it.left <= 3 ? "" : "calm"}">${it.left <= 3 ? `Only ${it.left} left!` : `${it.left} left`}</span><div class="ph">${img(it.photo)}</div><div class="bd">
-      <div class="name">${esc(it.name)}</div>
-      ${it.description ? `<div class="desc">${esc(it.description)}</div>` : it.category ? `<div class="desc">${esc(it.category)}</div>` : ""}
+    <div class="card"><span class="sticker ${it.left <= 3 ? "" : "calm"}">${it.left <= 3 ? `Only ${it.left} left!` : `${it.left} left`}</span><div class="ph" onclick="openItem('${esc(it.id)}')">${img(it.photo)}</div><div class="bd">
+      <div class="name" onclick="openItem('${esc(it.id)}')">${esc(it.name)}</div>
+      ${it.description ? `<div class="desc">${esc(it.description.split("\n")[0].slice(0, 70))}${it.description.length > 70 || it.description.includes("\n") ? "…" : ""}</div>` : it.category ? `<div class="desc">${esc(it.category)}</div>` : ""}
+      <span class="more" onclick="openItem('${esc(it.id)}')">${(it.samples || []).length ? `📸 ${it.samples.length + 1} photos · ` : ""}See details ›</span>
       <div class="row" style="margin-top:auto"><span class="tag"><span class="price">${peso(it.price)}</span></span><span class="per">per box</span></div>
       <div id="ctl-${esc(it.id)}">${ctl(it)}</div>
     </div></div>`).join("")}</div>`;
   updateCart();
 }
+let GAL = {pics: [], i: 0};
+function openItem(id) {
+  const it = ITEMS.find(i => i.id === id);
+  if (!it) { renderList(); return; }
+  VIEW = "item"; window.scrollTo(0, 0);
+  history.replaceState(null, "", location.pathname + location.search + "#item-" + id);
+  GAL = {pics: [it.photo, ...(it.samples || [])].filter(Boolean), i: 0};
+  $("main").innerHTML = `<p><button class="btn" onclick="renderList()">← Back to shop</button></p>
+  <div class="detail">
+    <div class="gallery"><div class="main" id="galMain">${img(GAL.pics[0])}
+      ${GAL.pics.length > 1 ? `<button class="nav l" onclick="galGo(-1)">‹</button><button class="nav r" onclick="galGo(1)">›</button>` : ""}</div>
+      ${GAL.pics.length > 1 ? `<div class="thumbs">${GAL.pics.map((p, i) => `<button class="${i ? "" : "on"}" onclick="galGo(${i}, true)">${img(p)}</button>`).join("")}</div>` : ""}
+    </div>
+    <div class="info">
+      <h2>${esc(it.name)}</h2>${it.category ? `<div class="cat">${esc(it.category)}</div>` : ""}
+      <div class="row" style="margin-top:12px"><span class="tag"><span class="price" style="font-size:26px">${peso(it.price)}</span></span><span class="sticker ${it.left <= 3 ? "" : "calm"}" style="position:static;transform:rotate(3deg)">${it.left <= 3 ? `Only ${it.left} left!` : `${it.left} left`}</span></div>
+      <div class="per" style="margin-top:4px">per box</div>
+      ${it.description ? `<div class="desc-full">${esc(it.description)}</div>` : `<div class="desc-full muted">Sealed & authentic ✨</div>`}
+      <div class="chips2"><span>🛵 Lalamove same-day</span><span>📦 J&T nationwide</span><span>🎀 Sealed & authentic</span></div>
+      <div id="ctl-${esc(it.id)}">${ctl(it)}</div>
+      <button class="btn" style="width:100%;margin-top:10px" onclick="shareItem('${esc(it.id)}')">💌 Share this cutie</button>
+    </div>
+  </div>`;
+  updateCart();
+}
+function galGo(n, abs) {
+  if (!GAL.pics.length) return;
+  GAL.i = abs ? n : (GAL.i + n + GAL.pics.length) % GAL.pics.length;
+  const m = $("galMain"); const keep = m.querySelectorAll(".nav");
+  m.innerHTML = img(GAL.pics[GAL.i]); keep.forEach(b => m.appendChild(b));
+  document.querySelectorAll(".thumbs button").forEach((b, i) => b.classList.toggle("on", i === GAL.i));
+}
+async function shareItem(id) {
+  const it = ITEMS.find(i => i.id === id); const url = location.href.split("#")[0] + "#item-" + id;
+  const text = `${it.name} – ${peso(it.price)} at ${SHOP.shopName || "Pop Cart: Unbox na"} 🧸`;
+  try { if (navigator.share) { await navigator.share({title: it.name, text, url}); return; } } catch (e) { return; }
+  try { await navigator.clipboard.writeText(url); alert("Link copied! 💗"); } catch (e) { prompt("Copy this link:", url); }
+}
+window.addEventListener("hashchange", () => { const m = /^#item-(.+)$/.exec(location.hash); if (m && VIEW !== "item") openItem(decodeURIComponent(m[1])); });
 function ctl(it) {
   const q = CART[it.id] || 0;
   if (!q) return `<button class="btn primary" style="width:100%" onclick="setQty('${esc(it.id)}',1)">Add to cart ♡</button>`;
@@ -254,7 +315,7 @@ function setQty(id, q) {
 function cartLines() { return Object.entries(CART).map(([id, qty]) => { const it = ITEMS.find(i => i.id === id); return it ? {it, qty} : null; }).filter(Boolean); }
 function updateCart() {
   const L = cartLines(), n = L.reduce((a, x) => a + x.qty, 0), t = L.reduce((a, x) => a + x.qty * x.it.price, 0);
-  $("cartbar").classList.toggle("show", n > 0 && VIEW === "list");
+  $("cartbar").classList.toggle("show", n > 0 && (VIEW === "list" || VIEW === "item"));
   $("cartCount").textContent = `${n} cutie${n !== 1 ? "s" : ""}`; $("cartTotal").textContent = peso(t);
 }
 
