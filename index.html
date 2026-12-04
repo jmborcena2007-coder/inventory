@@ -667,7 +667,7 @@ async function push(force=false){
   finally{pushing=false;if(pushAgain){pushAgain=false;push();}}
 }
 async function applyRemote(d){
-  S.items=d.items||[];S.expenses=d.expenses||[];if(d.shop)S.shop=d.shop;S.orders=d.orders||[];S.version=d.version||"";S.pending=false;
+  S.items=d.items||[];S.expenses=d.expenses||[];if(d.shop){S.shop=d.shop;if(S.shop.shopName==="Unbox Ka Na!"){S.shop.shopName="Pop Cart: Unbox na";S.shop.tagline="Cute plushies & blind boxes — sealed, authentic, and ready for a cozy new home 🧸";setTimeout(()=>save(),500);}}S.orders=d.orders||[];S.version=d.version||"";S.pending=false;
   await saveLocal();render();setSync("☁︎ Synced","b-good");
 }
 async function pull(manual=false){

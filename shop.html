@@ -3,75 +3,162 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#7c5cff">
-<title>Shop</title>
-<meta name="description" content="Blind boxes & collectibles — order online, delivered via Lalamove or J&T.">
+<meta name="theme-color" content="#ffc4dd">
+<title>Pop Cart: Unbox na</title>
+<meta name="description" content="Cute plushies & blind boxes — order online, delivered via Lalamove or J&T.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧸</text></svg>">
 <style>
-:root{--bg:#faf8ff;--card:#fff;--ink:#1d1b26;--ink2:#5b5868;--muted:#8a8797;--line:#ebe7f5;--accent:#7c5cff;--accent2:#ff6fa8;--accent-ink:#fff;--soft:#f1ecff;--good:#1f8a4c;--good-bg:#e3f5ea;--bad:#c0362c;--bad-bg:#fde6e3;--radius:16px;--shadow:0 2px 6px rgba(40,20,90,.06),0 10px 30px rgba(40,20,90,.06)}
-@media (prefers-color-scheme:dark){:root{--bg:#121118;--card:#1d1b25;--ink:#f1effa;--ink2:#b9b5c8;--muted:#8a8699;--line:#2d2a38;--accent:#9d85ff;--accent2:#ff8fbd;--accent-ink:#121118;--soft:#27223a;--good:#5fd08e;--good-bg:#173525;--bad:#ff8a7f;--bad-bg:#3d1c19;--shadow:none}}
+:root{
+  --cream:#fff8fb;--pink:#ff8fbf;--pink-d:#e9679f;--pink-l:#ffe3f0;--lav:#c9b6ff;--lav-l:#efe8ff;--mint:#a8e6cf;--mint-l:#e3f8ef;
+  --peach:#ffd3b4;--butter:#fff1b8;--sky:#bfe3ff;--ink:#5a4152;--ink2:#8b7183;--muted:#b49cab;--line:#ffd6e8;--bad:#e2557f;--bad-bg:#ffe6ee;
+  --radius:26px;--shadow:0 6px 0 #ffd6e8,0 14px 30px rgba(255,143,191,.18);
+}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
-.wrap{max-width:1050px;margin:0 auto;padding:0 16px}
-.hero{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:calc(env(safe-area-inset-top) + 28px) 0 26px}
-.hero h1{margin:0;font-size:30px;letter-spacing:-.5px}
-.hero p{margin:6px 0 0;opacity:.92}
-.announce{background:var(--soft);color:var(--ink);text-align:center;padding:9px 14px;font-weight:600;font-size:14px}
+html,body{margin:0;color:var(--ink);font:15px/1.55 "Nunito",-apple-system,BlinkMacSystemFont,sans-serif;overflow-x:hidden;
+  background-color:var(--cream);
+  background-image:radial-gradient(#ffd6e8 1.4px,transparent 1.6px),radial-gradient(#e7dcff 1.4px,transparent 1.6px);
+  background-size:28px 28px;background-position:0 0,14px 14px}
+.wrap{max-width:1050px;margin:0 auto;padding:0 16px;position:relative}
+h1,h2,h3,.name,.price,.btn,.brand{font-family:"Fredoka","Nunito",sans-serif}
+
+/* ---------- hero ---------- */
+.hero{position:relative;background:linear-gradient(160deg,#ffc4dd 0%,#e5d4ff 55%,#c8f0de 100%);padding:calc(env(safe-area-inset-top) + 26px) 0 70px;overflow:hidden}
+.hero .wrap{display:flex;align-items:center;gap:18px}
+.hero-text{flex:1;min-width:0;z-index:2}
+.brand{margin:0;line-height:1;color:#fff;font-weight:700;letter-spacing:.5px;
+  text-shadow:0 3px 0 var(--pink-d),0 6px 14px rgba(233,103,159,.35)}
+.brand .b1{display:block;font-size:46px}
+.brand .b2{display:inline-block;margin-top:8px;font-size:20px;background:#fff;color:var(--pink-d);text-shadow:none;padding:5px 14px 6px;border-radius:999px;box-shadow:0 4px 0 #ffc0da;transform:rotate(-3deg)}
+.tagline{margin:14px 0 0;color:var(--ink);font-weight:700;font-size:15px;max-width:460px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.chip{background:rgba(255,255,255,.2);color:#fff;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600}
-h2{font-size:19px;margin:26px 0 12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
-.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column}
-.ph{aspect-ratio:1/1;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:48px;overflow:hidden}
+.chip{background:rgba(255,255,255,.85);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:800;box-shadow:0 3px 0 rgba(255,255,255,.5)}
+.mascots{flex-shrink:0;display:flex;align-items:flex-end;gap:0;z-index:2}
+.mascots svg{filter:drop-shadow(0 6px 0 rgba(233,103,159,.18))}
+.m-bear{width:120px;animation:bob 3s ease-in-out infinite}
+.m-bunny{width:96px;margin-left:-14px;animation:bob 3s ease-in-out infinite .6s}
+.hero-wave{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:46px;display:block}
+.float{position:absolute;opacity:.9;animation:float 6s ease-in-out infinite;pointer-events:none;z-index:1;font-size:22px}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg) scale(1.06)}75%{transform:rotate(6deg) scale(1.06)}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes fall{0%{transform:translateY(-10vh) rotate(0);opacity:1}100%{transform:translateY(110vh) rotate(360deg);opacity:.8}}
+
+.announce{margin:-34px auto 0;position:relative;z-index:3;max-width:560px;width:calc(100% - 32px);background:var(--butter);color:var(--ink);text-align:center;padding:10px 16px;font-weight:800;font-size:14px;border-radius:999px;border:3px dashed #ffd76b;box-shadow:0 5px 0 #ffe793}
+
+/* ---------- products ---------- */
+.sec-title{text-align:center;margin:30px 0 4px;font-size:26px;color:var(--pink-d)}
+.sec-sub{text-align:center;color:var(--ink2);font-weight:700;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.card{position:relative;background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);border:3px solid var(--line);overflow:visible;display:flex;flex-direction:column;transition:transform .2s cubic-bezier(.3,1.6,.6,1)}
+.card:hover{transform:translateY(-4px) rotate(-.6deg)}
+.card:nth-child(4n+2){border-color:#e3d6ff;box-shadow:0 6px 0 #e3d6ff,0 14px 30px rgba(170,140,255,.18)}
+.card:nth-child(4n+3){border-color:#c9eedd;box-shadow:0 6px 0 #c9eedd,0 14px 30px rgba(120,200,160,.18)}
+.card:nth-child(4n+4){border-color:#ffe0c7;box-shadow:0 6px 0 #ffe0c7,0 14px 30px rgba(255,170,120,.18)}
+.ph{margin:10px 10px 0;border-radius:20px;aspect-ratio:1/1;background:var(--pink-l);display:flex;align-items:center;justify-content:center;font-size:56px;overflow:hidden}
+.card:nth-child(4n+2) .ph{background:var(--lav-l)}.card:nth-child(4n+3) .ph{background:var(--mint-l)}.card:nth-child(4n+4) .ph{background:#fff1e6}
 .ph img{width:100%;height:100%;object-fit:cover;object-position:left center}
-.bd{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
-.name{font-weight:700;font-size:16px}
-.desc{color:var(--ink2);font-size:13px}
-.price{font-size:20px;font-weight:800}
-.left{font-size:12.5px;font-weight:700;color:var(--bad)}
+.sticker{position:absolute;top:-10px;right:-8px;z-index:2;background:var(--bad);color:#fff;font:800 12px "Nunito";padding:6px 10px;border-radius:999px;transform:rotate(8deg);box-shadow:0 3px 0 #c43c66;white-space:nowrap}
+.sticker.calm{background:var(--mint);color:#2f6b55;box-shadow:0 3px 0 #86cdb2}
+.bd{padding:12px 14px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.name{font-weight:600;font-size:18px;line-height:1.2}
+.desc{color:var(--ink2);font-size:13px;font-weight:700}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;border-radius:12px;font-weight:700;cursor:pointer;font-size:15px;font-family:inherit}
-.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--pink-l);border-radius:14px 999px 999px 14px;padding:4px 14px 4px 10px;position:relative}
+.tag::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px var(--pink)}
+.price{font-size:21px;font-weight:700;color:var(--pink-d)}
+.per{font-size:11.5px;color:var(--muted);font-weight:800}
+
+/* ---------- buttons ---------- */
+.btn{border:0;background:#fff;color:var(--ink);padding:11px 16px;border-radius:999px;font-weight:600;cursor:pointer;font-size:15.5px;box-shadow:0 4px 0 var(--line);transition:transform .08s, box-shadow .08s;border:2px solid var(--line)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.btn.primary{background:linear-gradient(180deg,#ffa6cc,var(--pink));color:#fff;border-color:transparent;box-shadow:0 4px 0 var(--pink-d);text-shadow:0 1px 0 rgba(200,60,120,.3)}
+.btn.primary:active{box-shadow:0 1px 0 var(--pink-d)}
 .btn:disabled{opacity:.5;cursor:default}
-.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.stepper button{border:0;background:var(--soft);color:var(--ink);width:36px;height:38px;font-size:18px;cursor:pointer}
-.stepper span{min-width:34px;text-align:center;font-weight:700}
-.cartbar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(40,20,90,.08);display:none}
-.cartbar.show{display:block}
-.cartbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0}
-section.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
-label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:var(--ink2)}
-input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
-textarea{min-height:70px;resize:vertical}
+.stepper{display:flex;align-items:center;background:var(--pink-l);border-radius:999px;padding:3px}
+.stepper button{border:0;background:#fff;color:var(--pink-d);width:34px;height:34px;border-radius:50%;font:700 20px "Fredoka";cursor:pointer;box-shadow:0 2px 0 var(--line)}
+.stepper button:disabled{opacity:.4}
+.stepper span{min-width:32px;text-align:center;font:700 16px "Fredoka";color:var(--ink)}
+.wiggle{animation:wiggle .4s ease}
+
+/* ---------- cart bar ---------- */
+.cartbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:5;width:min(560px,calc(100% - 24px));background:#fff;border:3px solid var(--line);border-radius:999px;padding:8px 8px 8px 18px;box-shadow:0 6px 0 var(--line),0 16px 34px rgba(255,143,191,.3);display:none;animation:pop .35s ease}
+.cartbar.show{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cartbar b{font-family:"Fredoka";font-size:16px}
+.cart-ic{font-size:26px;margin-right:6px}
+
+/* ---------- checkout ---------- */
+section.panel{background:#fff;border:3px dashed var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px;box-shadow:0 5px 0 #ffeaf3}
+section.panel h2{margin:0 0 12px;font-size:21px;color:var(--pink-d)}
+label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:800;color:var(--ink2)}
+input,select,textarea{font:inherit;font-weight:700;color:var(--ink);background:var(--cream);border:2px solid var(--line);border-radius:16px;padding:11px 13px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--pink);box-shadow:0 0 0 4px var(--pink-l)}
+textarea{min-height:76px;resize:vertical}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .full{grid-column:1/-1}
-.opts{display:grid;gap:8px}
-.opt{display:flex;flex-direction:row;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;cursor:pointer;font-weight:600;color:var(--ink)}
-.opt input{width:auto;margin-top:3px}
-.opt small{display:block;color:var(--ink2);font-weight:500}
-.opt.on{border-color:var(--accent);background:var(--soft)}
-.sum td{padding:5px 0}.sum td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.opts{display:grid;gap:10px}
+.opt{display:flex;flex-direction:row;gap:12px;align-items:flex-start;border:2.5px solid var(--line);border-radius:20px;padding:12px 14px;cursor:pointer;font-weight:800;color:var(--ink);background:#fff;transition:transform .15s}
+.opt:hover{transform:translateY(-1px)}
+.opt input{width:20px;height:20px;margin-top:2px;accent-color:var(--pink);flex-shrink:0}
+.opt small{display:block;color:var(--ink2);font-weight:700}
+.opt.on{border-color:var(--pink);background:var(--pink-l);box-shadow:0 4px 0 var(--line)}
 .sum{width:100%;border-collapse:collapse}
-.total td{font-weight:800;font-size:17px;border-top:1px solid var(--line);padding-top:9px}
+.sum td{padding:6px 0;font-weight:700}.sum td:last-child{text-align:right}
+.total td{font:700 19px "Fredoka";color:var(--pink-d);border-top:3px dotted var(--line);padding-top:10px}
 .muted{color:var(--muted)}
-.note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--ink2)}
-.err{background:var(--bad-bg);color:var(--bad);border-radius:12px;padding:10px 12px;font-weight:600;display:none}
-.empty{text-align:center;color:var(--muted);padding:50px 10px}
-.contacts a{color:var(--accent);font-weight:700;text-decoration:none}
-footer{color:var(--muted);text-align:center;font-size:13px;padding:30px 0 120px}
-.success{text-align:center;padding:30px 10px}
-.success .big{font-size:54px}
-.loading{text-align:center;padding:60px;color:var(--muted)}
+.note{background:var(--mint-l);border-radius:20px;padding:13px 16px;font-size:14px;color:#3f6b5b;font-weight:700;border:2px solid #c9eedd}
+.err{background:var(--bad-bg);color:var(--bad);border-radius:16px;padding:11px 14px;font-weight:800;display:none}
+.empty{text-align:center;color:var(--ink2);padding:40px 10px;font-weight:800;font-size:16px}
+.empty svg{width:130px;display:block;margin:0 auto 10px}
+.contacts a{color:var(--pink-d);font-weight:800;text-decoration:none;background:#fff;padding:6px 12px;border-radius:999px;border:2px solid var(--line)}
+footer{color:var(--ink2);text-align:center;font-size:13px;font-weight:700;padding:44px 0 130px}
+.success{text-align:center;padding:24px 10px 10px;animation:pop .5s ease}
+.success svg{width:150px}
+.success h2{font-size:30px;color:var(--pink-d);margin:6px 0}
+.ordno{display:inline-block;background:#fff;border:3px dashed var(--pink);color:var(--pink-d);font:700 20px "Fredoka";padding:6px 16px;border-radius:16px;margin:6px 0}
+.loading{text-align:center;padding:60px;color:var(--ink2);font-weight:800}
+.loading svg{width:90px;display:block;margin:0 auto 8px;animation:bob 1.4s ease-in-out infinite}
 .hp{position:absolute;left:-9999px}
-@media (max-width:560px){.form{grid-template-columns:1fr}.hero h1{font-size:25px}.grid{grid-template-columns:repeat(2,1fr);gap:10px}.price{font-size:17px}.bd{padding:10px}.btn{padding:9px 11px;font-size:14px}}
+.heart-rain{position:fixed;top:0;font-size:22px;z-index:20;pointer-events:none;animation:fall linear forwards}
+@media (max-width:560px){
+  .form{grid-template-columns:1fr}
+  .brand .b1{font-size:36px}.brand .b2{font-size:16px}
+  .m-bear{width:84px}.m-bunny{width:66px;margin-left:-10px}
+  .tagline{font-size:13.5px}
+  .chip{font-size:11.5px;padding:5px 10px}
+  .chips{gap:6px}
+  .grid{grid-template-columns:repeat(2,1fr);gap:12px}
+  .price{font-size:17px}.name{font-size:15.5px}.bd{padding:10px 10px 14px}
+  .btn{padding:10px 12px;font-size:14px}
+  .ph{margin:7px 7px 0;border-radius:16px}
+  .tag{padding:3px 10px 3px 8px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="hero"><div class="wrap"><h1 id="shopName">🧸</h1><p id="tagline"></p>
-  <div class="chips"><span class="chip">🛵 Lalamove same-day</span><span class="chip">📦 J&T nationwide</span><span class="chip">✓ Sealed & authentic</span></div></div></div>
+<div class="hero">
+  <span class="float" style="left:6%;top:18%">☁️</span><span class="float" style="left:44%;top:10%;animation-delay:1s">✨</span>
+  <span class="float" style="right:30%;bottom:30%;animation-delay:2s">💗</span><span class="float" style="left:30%;bottom:22%;animation-delay:.5s;font-size:16px">⭐</span>
+  <div class="wrap">
+    <div class="hero-text">
+      <h1 class="brand" id="shopName"><span class="b1">Pop Cart</span><span class="b2">Unbox na ♡</span></h1>
+      <p class="tagline" id="tagline"></p>
+      <div class="chips"><span class="chip">🛵 Lalamove same-day</span><span class="chip">📦 J&T nationwide</span><span class="chip">🎀 Sealed & authentic</span></div>
+    </div>
+    <div class="mascots" aria-hidden="true">
+      <svg class="m-bear" viewBox="0 0 120 120"><circle cx="28" cy="30" r="19" fill="#f4c7a1"/><circle cx="92" cy="30" r="19" fill="#f4c7a1"/><circle cx="28" cy="30" r="10" fill="#ffb3cc"/><circle cx="92" cy="30" r="10" fill="#ffb3cc"/><ellipse cx="60" cy="66" rx="50" ry="45" fill="#f9d8bb"/><ellipse cx="38" cy="78" rx="8" ry="5" fill="#ffadc8"/><ellipse cx="82" cy="78" rx="8" ry="5" fill="#ffadc8"/><ellipse cx="60" cy="80" rx="15" ry="11" fill="#fff3e8"/><circle cx="43" cy="62" r="5.5" fill="#5a4152"/><circle cx="77" cy="62" r="5.5" fill="#5a4152"/><circle cx="45" cy="60" r="1.8" fill="#fff"/><circle cx="79" cy="60" r="1.8" fill="#fff"/><ellipse cx="60" cy="75" rx="5" ry="3.6" fill="#5a4152"/><path d="M54 82 Q60 88 66 82" stroke="#5a4152" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M86 22 l6 -6 l6 6 l-6 6z" fill="#ff8fbf"/><circle cx="92" cy="22" r="3" fill="#fff"/></svg>
+      <svg class="m-bunny" viewBox="0 0 100 130"><ellipse cx="34" cy="34" rx="12" ry="32" fill="#fff"/><ellipse cx="66" cy="34" rx="12" ry="32" fill="#fff"/><ellipse cx="34" cy="36" rx="6" ry="22" fill="#ffc4dd"/><ellipse cx="66" cy="36" rx="6" ry="22" fill="#ffc4dd"/><ellipse cx="50" cy="88" rx="42" ry="38" fill="#fff"/><ellipse cx="30" cy="98" rx="7" ry="4.5" fill="#ffc4dd"/><ellipse cx="70" cy="98" rx="7" ry="4.5" fill="#ffc4dd"/><path d="M33 84 q4 -5 8 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M59 84 q4 -5 8 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M46 94 q4 4 8 0" stroke="#5a4152" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="91" rx="3" ry="2.2" fill="#ff8fbf"/></svg>
+    </div>
+  </div>
+  <svg class="hero-wave" viewBox="0 0 1440 46" preserveAspectRatio="none"><path d="M0 24 C 120 46 240 0 360 20 C 480 40 600 4 720 22 C 840 40 960 2 1080 20 C 1200 38 1320 6 1440 22 L1440 46 L0 46Z" fill="#fff8fb"/></svg>
+</div>
 <div class="announce" id="announce" hidden></div>
-<main class="wrap" id="main"><div class="loading">Loading the shop…</div></main>
+<main class="wrap" id="main"><div class="loading"><svg viewBox="0 0 120 120"><circle cx="28" cy="30" r="19" fill="#f4c7a1"/><circle cx="92" cy="30" r="19" fill="#f4c7a1"/><ellipse cx="60" cy="66" rx="50" ry="45" fill="#f9d8bb"/><circle cx="43" cy="62" r="5.5" fill="#5a4152"/><circle cx="77" cy="62" r="5.5" fill="#5a4152"/><ellipse cx="60" cy="76" rx="5" ry="3.6" fill="#5a4152"/></svg>Fluffing up the plushies…</div></main>
 <footer class="wrap" id="footer"></footer>
-<div class="cartbar" id="cartbar"><div class="wrap"><div><b id="cartCount"></b><div class="muted" id="cartTotal"></div></div><button class="btn primary" onclick="checkout()">Checkout →</button></div></div>
+<div class="cartbar" id="cartbar"><div><span class="cart-ic">🧺</span><b id="cartCount"></b> <span class="muted" style="font-weight:800" id="cartTotal"></span></div><button class="btn primary" onclick="checkout()">Checkout ♡</button></div>
 
 <script>
 const BAKED_API = "__API__";
@@ -99,13 +186,18 @@ async function photoFallback(el) {
   try { if (!PHOTO[id]) PHOTO[id] = (await api("getPhoto", {id})).dataUrl; el.src = PHOTO[id]; } catch (e) {}
 }
 
+function setBrand(n) {
+  const [a, ...b] = String(n).split(":"); const rest = b.join(":").trim();
+  $("shopName").innerHTML = `<span class="b1">${esc(a.trim())}</span>${rest ? `<span class="b2">${esc(rest)} ♡</span>` : ""}`;
+}
+function heartRain(n = 24) { const e = ["💗","💖","🧸","🎀","✨","🐰","⭐"]; for (let i = 0; i < n; i++) { const s = document.createElement("span"); s.className = "heart-rain"; s.textContent = e[i % e.length]; s.style.left = Math.random() * 100 + "vw"; s.style.animationDuration = 2.2 + Math.random() * 2 + "s"; s.style.animationDelay = Math.random() * .8 + "s"; document.body.appendChild(s); setTimeout(() => s.remove(), 5200); } }
 async function init() {
   if (!API) { $("main").innerHTML = `<div class="empty">This shop link is incomplete. Please ask the seller for the full link.</div>`; return; }
   try {
     const r = await api("catalog"); SHOP = r.shop || {}; ITEMS = r.items || [];
     try { CART = JSON.parse(localStorage.getItem("shop-cart") || "{}"); } catch (e) { CART = {}; }
     Object.keys(CART).forEach(id => { const it = ITEMS.find(i => i.id === id); if (!it) delete CART[id]; else CART[id] = Math.min(CART[id], it.left); });
-    $("shopName").textContent = SHOP.shopName || "Shop"; document.title = SHOP.shopName || "Shop";
+    setBrand(SHOP.shopName || "Pop Cart: Unbox na"); document.title = SHOP.shopName || "Pop Cart: Unbox na";
     $("tagline").textContent = SHOP.tagline || "";
     if (SHOP.announcement) { $("announce").hidden = false; $("announce").textContent = SHOP.announcement; }
     renderFooter(); renderList();
@@ -121,27 +213,26 @@ function renderFooter() {
   if (SHOP.instagram) c.push(`<a target="_blank" href="${esc(link(SHOP.instagram, "https://instagram.com/"))}">Instagram</a>`);
   if (SHOP.tiktok) c.push(`<a target="_blank" href="${esc(link(SHOP.tiktok, "https://tiktok.com/@"))}">TikTok</a>`);
   $("footer").innerHTML = (c.length ? `<div class="contacts" style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:10px">${c.join("")}</div>` : "") +
-    `${SHOP.shipFrom ? `Ships from ${esc(SHOP.shipFrom)} · ` : ""}© ${new Date().getFullYear()} ${esc(SHOP.shopName || "")}`;
+    `${SHOP.shipFrom ? `📍 Ships from ${esc(SHOP.shipFrom)}<br>` : ""}Made with 💗 by ${esc(SHOP.shopName || "Pop Cart: Unbox na")} · © ${new Date().getFullYear()}`;
 }
 
 /* ---------- product list ---------- */
 function renderList() {
   VIEW = "list"; window.scrollTo(0, 0);
-  if (String(SHOP.open).toLowerCase() === "no") { $("main").innerHTML = `<div class="empty">🌙 The shop is closed right now. Check back soon!</div>`; updateCart(); return; }
-  if (!ITEMS.length) { $("main").innerHTML = `<div class="empty">✨ Everything is sold out for now — new drops coming soon!</div>`; updateCart(); return; }
-  $("main").innerHTML = `<h2>Available now</h2><div class="grid">${ITEMS.map(it => `
-    <div class="card"><div class="ph">${img(it.photo)}</div><div class="bd">
+  if (String(SHOP.open).toLowerCase() === "no") { $("main").innerHTML = `<div class="empty"><svg viewBox="0 0 120 120"><circle cx="28" cy="30" r="19" fill="#f4c7a1"/><circle cx="92" cy="30" r="19" fill="#f4c7a1"/><ellipse cx="60" cy="66" rx="50" ry="45" fill="#f9d8bb"/><ellipse cx="38" cy="78" rx="8" ry="5" fill="#ffadc8"/><ellipse cx="82" cy="78" rx="8" ry="5" fill="#ffadc8"/><path d="M37 62 q6 5 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M71 62 q6 5 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="76" rx="5" ry="3.6" fill="#5a4152"/><text x="96" y="20" font-size="16" fill="#c9b6ff" font-family="Fredoka">z z</text></svg> The plushies are napping 🌙<br>Shop is closed right now — check back soon!</div>`; updateCart(); return; }
+  if (!ITEMS.length) { $("main").innerHTML = `<div class="empty"><svg viewBox="0 0 120 120"><circle cx="28" cy="30" r="19" fill="#f4c7a1"/><circle cx="92" cy="30" r="19" fill="#f4c7a1"/><ellipse cx="60" cy="66" rx="50" ry="45" fill="#f9d8bb"/><ellipse cx="38" cy="78" rx="8" ry="5" fill="#ffadc8"/><ellipse cx="82" cy="78" rx="8" ry="5" fill="#ffadc8"/><path d="M37 62 q6 5 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M71 62 q6 5 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="76" rx="5" ry="3.6" fill="#5a4152"/><text x="96" y="20" font-size="16" fill="#c9b6ff" font-family="Fredoka">z z</text></svg> All the plushies found new homes! 💗<br>New drops coming soon ✨</div>`; updateCart(); return; }
+  $("main").innerHTML = `<h2 class="sec-title">✿ Ready to adopt ✿</h2><p class="sec-sub">Fresh plushies & blind boxes, waiting for a cozy home</p><div class="grid">${ITEMS.map(it => `
+    <div class="card"><span class="sticker ${it.left <= 3 ? "" : "calm"}">${it.left <= 3 ? `Only ${it.left} left!` : `${it.left} left`}</span><div class="ph">${img(it.photo)}</div><div class="bd">
       <div class="name">${esc(it.name)}</div>
       ${it.description ? `<div class="desc">${esc(it.description)}</div>` : it.category ? `<div class="desc">${esc(it.category)}</div>` : ""}
-      <div class="row" style="margin-top:auto"><span class="price">${peso(it.price)}</span><span class="left">${it.left <= 3 ? `Only ${it.left} left!` : `${it.left} left`}</span></div>
-      <div class="muted" style="font-size:12px">per box</div>
+      <div class="row" style="margin-top:auto"><span class="tag"><span class="price">${peso(it.price)}</span></span><span class="per">per box</span></div>
       <div id="ctl-${esc(it.id)}">${ctl(it)}</div>
     </div></div>`).join("")}</div>`;
   updateCart();
 }
 function ctl(it) {
   const q = CART[it.id] || 0;
-  if (!q) return `<button class="btn primary" style="width:100%" onclick="setQty('${esc(it.id)}',1)">Add to cart</button>`;
+  if (!q) return `<button class="btn primary" style="width:100%" onclick="setQty('${esc(it.id)}',1)">Add to cart ♡</button>`;
   return `<div class="row"><div class="stepper"><button onclick="setQty('${esc(it.id)}',${q - 1})">−</button><span>${q}</span><button onclick="setQty('${esc(it.id)}',${q + 1})" ${q >= it.left ? "disabled" : ""}>+</button></div>
     ${it.left > 1 && q < it.left ? `<button class="btn" style="padding:8px 10px;font-size:12.5px" onclick="setQty('${esc(it.id)}',${it.left})">All ${it.left}</button>` : ""}</div>`;
 }
@@ -150,13 +241,14 @@ function setQty(id, q) {
   if (q) CART[id] = q; else delete CART[id];
   localStorage.setItem("shop-cart", JSON.stringify(CART));
   const el = $("ctl-" + id); if (el) el.innerHTML = ctl(it);
+  const cb = $("cartbar"); cb.classList.remove("wiggle"); void cb.offsetWidth; cb.classList.add("wiggle");
   updateCart(); if (VIEW === "checkout") renderCheckout();
 }
 function cartLines() { return Object.entries(CART).map(([id, qty]) => { const it = ITEMS.find(i => i.id === id); return it ? {it, qty} : null; }).filter(Boolean); }
 function updateCart() {
   const L = cartLines(), n = L.reduce((a, x) => a + x.qty, 0), t = L.reduce((a, x) => a + x.qty * x.it.price, 0);
   $("cartbar").classList.toggle("show", n > 0 && VIEW === "list");
-  $("cartCount").textContent = `🛒 ${n} box${n !== 1 ? "es" : ""}`; $("cartTotal").textContent = peso(t);
+  $("cartCount").textContent = `${n} cutie${n !== 1 ? "s" : ""}`; $("cartTotal").textContent = peso(t);
 }
 
 /* ---------- checkout ---------- */
@@ -185,18 +277,18 @@ function renderCheckout() {
   if (!payOptions(F.delivery).some(p => p[0] === F.payment)) F.payment = "";
   $("main").innerHTML = `
   <p><button class="btn" onclick="readF();renderList()">← Back to shop</button></p>
-  <section class="panel"><h2 style="margin-top:0">Your order</h2>
+  <section class="panel"><h2>🧺 Your basket</h2>
     ${L.map(({it, qty}) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>${esc(it.name)}</b><div class="muted" style="font-size:13px">${peso(it.price)} × ${qty}</div></div>
       <div class="stepper"><button onclick="readF();setQty('${esc(it.id)}',${qty - 1})">−</button><span>${qty}</span><button onclick="readF();setQty('${esc(it.id)}',${qty + 1})" ${qty >= it.left ? "disabled" : ""}>+</button></div></div>`).join("")}
   </section>
-  <section class="panel"><h2 style="margin-top:0">Your details</h2><div class="form">
+  <section class="panel"><h2>🎀 Your details</h2><div class="form">
     <label class="full">Full name *<input data-f="name" value="${esc(F.name)}" autocomplete="name"></label>
     <label>Contact number *<input data-f="phone" value="${esc(F.phone)}" inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXXX"></label>
     <label>Email<input data-f="email" value="${esc(F.email)}" type="email" autocomplete="email" placeholder="optional"></label>
     <label class="full">Messenger name or link<input data-f="messenger" value="${esc(F.messenger)}" placeholder="optional — so we can message you"></label>
     <input class="hp" data-f="website" tabindex="-1" autocomplete="off">
   </div></section>
-  <section class="panel"><h2 style="margin-top:0">Delivery</h2><div class="opts">
+  <section class="panel"><h2>🚚 Delivery</h2><div class="opts">
     <label class="opt ${F.delivery === "Lalamove" ? "on" : ""}"><input type="radio" name="dl" data-f="delivery" value="Lalamove" ${F.delivery === "Lalamove" ? "checked" : ""} onchange="readF();renderCheckout()">
       <span>🛵 Lalamove — same day<small>${esc(SHOP.lalamoveNote || "Same-day delivery, no exact time. Lalamove fee paid by the buyer.")}</small></span></label>
     <label class="opt ${F.delivery === "J&T" ? "on" : ""}"><input type="radio" name="dl" data-f="delivery" value="J&T" ${F.delivery === "J&T" ? "checked" : ""} onchange="readF();renderCheckout()">
@@ -206,14 +298,14 @@ function renderCheckout() {
   ${F.delivery ? `<div class="note" style="margin-top:12px">🗓 <b>Expected delivery:</b> ${esc(F.delivery === "J&T" && !F.region ? "choose your region" : etaText(F.delivery, F.region))}</div>` : ""}
   ${F.delivery ? `<div style="margin-top:12px"><label>Complete address *<textarea data-f="address" autocomplete="street-address" placeholder="House no., street, barangay, city, province, landmark">${esc(F.address)}</textarea></label></div>` : ""}
   </section>
-  ${F.delivery ? `<section class="panel"><h2 style="margin-top:0">Payment</h2><div class="opts">
+  ${F.delivery ? `<section class="panel"><h2>💗 Payment</h2><div class="opts">
     ${payOptions(F.delivery).map(([v, s]) => `<label class="opt ${F.payment === v ? "on" : ""}"><input type="radio" name="pay" data-f="payment" value="${esc(v)}" ${F.payment === v ? "checked" : ""} onchange="readF();renderCheckout()"><span>${esc(v)}<small>${esc(s)}</small></span></label>`).join("")}
   </div></section>` : ""}
   <section class="panel"><label>Note to seller<textarea data-f="note" placeholder="optional">${esc(F.note)}</textarea></label>
     <table class="sum" style="margin-top:12px"><tr><td>Subtotal</td><td>${peso(sub)}</td></tr><tr><td>Shipping</td><td>${feeLabel}</td></tr>
       <tr class="total"><td>Total</td><td>${peso(sub + fee)}${F.delivery === "J&T" && F.region && !fee ? " + shipping" : F.delivery === "Lalamove" ? " + Lalamove fee" : ""}</td></tr></table>
     <div class="err" id="err" style="margin-top:12px"></div>
-    <button class="btn primary" id="placeBtn" style="width:100%;margin-top:12px;padding:14px" onclick="placeOrder()">Place order</button>
+    <button class="btn primary" id="placeBtn" style="width:100%;margin-top:12px;padding:14px" onclick="placeOrder()">Place my order ♡</button>
     <p class="muted" style="font-size:12.5px;text-align:center;margin-bottom:0">We'll contact you to confirm your order${F.delivery === "J&T" ? " and send payment details" : ""}.</p>
   </section>`;
 }
@@ -233,7 +325,7 @@ async function placeOrder() {
     const placed = {...F, ...r, lines: cartLines()};
     CART = {}; localStorage.removeItem("shop-cart"); success(placed);
     api("catalog").then(c => { ITEMS = c.items || []; }).catch(() => {});
-  } catch (err) { fail(err.message); b.disabled = false; b.textContent = "Place order"; }
+  } catch (err) { fail(err.message); b.disabled = false; b.textContent = "Place my order ♡"; }
 }
 function success(o) {
   VIEW = "done"; updateCart(); window.scrollTo(0, 0);
@@ -245,14 +337,15 @@ function success(o) {
   if (o.delivery === "J&T") next = `We'll message you to confirm${o.shippingFee ? "" : " the shipping fee"}. Please <b>pay before shipping</b>${acct.length ? ` to:<br>${acct.join("<br>")}<br>and send us the screenshot` : " — we'll send the payment details"}. Once paid, we ship via J&T and send you the <b>waybill as proof of shipment</b>.`;
   else if (payBefore) next = `We'll message you to confirm. Please pay${acct.length ? ` to:<br>${acct.join("<br>")}<br>and send us the screenshot` : " — we'll send the payment details"}. Then we book your Lalamove — <b>same day</b>, the rider will message you.`;
   else next = `We'll message you to confirm, then book your Lalamove — <b>same day</b>, no exact time. Please prepare <b>${peso(o.total)}</b> (${esc(o.payment)}) plus the Lalamove fee for the rider.${acct.length ? "<br>" + acct.join("<br>") : ""}`;
-  $("main").innerHTML = `<div class="success"><div class="big">🎉</div><h2 style="margin:6px 0">Order placed!</h2>
-    <p>Your order number is <b style="font-size:18px">${esc(o.id)}</b><br><span class="muted">Take a screenshot of this page.</span></p></div>
+  $("main").innerHTML = `<div class="success"><svg viewBox="0 0 120 120"><circle cx="28" cy="30" r="19" fill="#f4c7a1"/><circle cx="92" cy="30" r="19" fill="#f4c7a1"/><circle cx="28" cy="30" r="10" fill="#ffb3cc"/><circle cx="92" cy="30" r="10" fill="#ffb3cc"/><ellipse cx="60" cy="62" rx="50" ry="44" fill="#f9d8bb"/><ellipse cx="38" cy="72" rx="8" ry="5" fill="#ffadc8"/><ellipse cx="82" cy="72" rx="8" ry="5" fill="#ffadc8"/><path d="M37 58 q6 -6 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M71 58 q6 -6 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M52 74 Q60 82 68 74" stroke="#5a4152" stroke-width="2.6" fill="#ff8fbf" stroke-linecap="round"/><path d="M60 118 C 30 98 34 80 48 82 C 54 83 58 88 60 92 C 62 88 66 83 72 82 C 86 80 90 98 60 118Z" fill="#ff8fbf" stroke="#fff" stroke-width="3"/></svg><h2>Yay! Order placed!</h2>
+    <p style="font-weight:800;margin:0">Your order number is<br><span class="ordno">${esc(o.id)}</span><br><span class="muted">Take a screenshot of this page 📸</span></p></div>
     <section class="panel"><table class="sum">${o.lines.map(x => `<tr><td>${esc(x.it.name)} × ${x.qty}</td><td>${peso(x.qty * x.it.price)}</td></tr>`).join("")}
       <tr><td>Shipping</td><td>${o.delivery === "Lalamove" ? "Paid to the rider" : o.shippingFee ? peso(o.shippingFee) : "To be confirmed"}</td></tr>
       <tr class="total"><td>Total</td><td>${peso(o.total)}</td></tr></table>
       <p style="margin:12px 0 0"><b>Delivery:</b> ${o.delivery === "J&T" ? "J&T Express – " + esc(o.region) : "Lalamove"}<br><b>Expected:</b> ${esc(o.eta)}<br><b>Payment:</b> ${esc(o.payment)}</p></section>
     <div class="note">${next}</div>
     <p style="text-align:center;margin-top:18px"><button class="btn" onclick="renderList()">← Back to shop</button></p>`;
+  heartRain();
 }
 init();
 </script>
