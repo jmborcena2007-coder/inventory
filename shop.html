@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7c5cff">
+<title>Shop</title>
+<meta name="description" content="Blind boxes & collectibles — order online, delivered via Lalamove or J&T.">
+<style>
+:root{--bg:#faf8ff;--card:#fff;--ink:#1d1b26;--ink2:#5b5868;--muted:#8a8797;--line:#ebe7f5;--accent:#7c5cff;--accent2:#ff6fa8;--accent-ink:#fff;--soft:#f1ecff;--good:#1f8a4c;--good-bg:#e3f5ea;--bad:#c0362c;--bad-bg:#fde6e3;--radius:16px;--shadow:0 2px 6px rgba(40,20,90,.06),0 10px 30px rgba(40,20,90,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#121118;--card:#1d1b25;--ink:#f1effa;--ink2:#b9b5c8;--muted:#8a8699;--line:#2d2a38;--accent:#9d85ff;--accent2:#ff8fbd;--accent-ink:#121118;--soft:#27223a;--good:#5fd08e;--good-bg:#173525;--bad:#ff8a7f;--bad-bg:#3d1c19;--shadow:none}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+.wrap{max-width:1050px;margin:0 auto;padding:0 16px}
+.hero{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:calc(env(safe-area-inset-top) + 28px) 0 26px}
+.hero h1{margin:0;font-size:30px;letter-spacing:-.5px}
+.hero p{margin:6px 0 0;opacity:.92}
+.announce{background:var(--soft);color:var(--ink);text-align:center;padding:9px 14px;font-weight:600;font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{background:rgba(255,255,255,.2);color:#fff;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600}
+h2{font-size:19px;margin:26px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column}
+.ph{aspect-ratio:1/1;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:48px;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover;object-position:left center}
+.bd{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.name{font-weight:700;font-size:16px}
+.desc{color:var(--ink2);font-size:13px}
+.price{font-size:20px;font-weight:800}
+.left{font-size:12.5px;font-weight:700;color:var(--bad)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;border-radius:12px;font-weight:700;cursor:pointer;font-size:15px;font-family:inherit}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn:disabled{opacity:.5;cursor:default}
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stepper button{border:0;background:var(--soft);color:var(--ink);width:36px;height:38px;font-size:18px;cursor:pointer}
+.stepper span{min-width:34px;text-align:center;font-weight:700}
+.cartbar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(40,20,90,.08);display:none}
+.cartbar.show{display:block}
+.cartbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0}
+section.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:var(--ink2)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+textarea{min-height:70px;resize:vertical}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.full{grid-column:1/-1}
+.opts{display:grid;gap:8px}
+.opt{display:flex;flex-direction:row;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;cursor:pointer;font-weight:600;color:var(--ink)}
+.opt input{width:auto;margin-top:3px}
+.opt small{display:block;color:var(--ink2);font-weight:500}
+.opt.on{border-color:var(--accent);background:var(--soft)}
+.sum td{padding:5px 0}.sum td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.sum{width:100%;border-collapse:collapse}
+.total td{font-weight:800;font-size:17px;border-top:1px solid var(--line);padding-top:9px}
+.muted{color:var(--muted)}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--ink2)}
+.err{background:var(--bad-bg);color:var(--bad);border-radius:12px;padding:10px 12px;font-weight:600;display:none}
+.empty{text-align:center;color:var(--muted);padding:50px 10px}
+.contacts a{color:var(--accent);font-weight:700;text-decoration:none}
+footer{color:var(--muted);text-align:center;font-size:13px;padding:30px 0 120px}
+.success{text-align:center;padding:30px 10px}
+.success .big{font-size:54px}
+.loading{text-align:center;padding:60px;color:var(--muted)}
+.hp{position:absolute;left:-9999px}
+@media (max-width:560px){.form{grid-template-columns:1fr}.hero h1{font-size:25px}.grid{grid-template-columns:repeat(2,1fr);gap:10px}.price{font-size:17px}.bd{padding:10px}.btn{padding:9px 11px;font-size:14px}}
+</style>
+</head>
+<body>
+<div class="hero"><div class="wrap"><h1 id="shopName">🧸</h1><p id="tagline"></p>
+  <div class="chips"><span class="chip">🛵 Lalamove same-day</span><span class="chip">📦 J&T nationwide</span><span class="chip">✓ Sealed & authentic</span></div></div></div>
+<div class="announce" id="announce" hidden></div>
+<main class="wrap" id="main"><div class="loading">Loading the shop…</div></main>
+<footer class="wrap" id="footer"></footer>
+<div class="cartbar" id="cartbar"><div class="wrap"><div><b id="cartCount"></b><div class="muted" id="cartTotal"></div></div><button class="btn primary" onclick="checkout()">Checkout →</button></div></div>
+
+<script>
+const BAKED_API = "__API__";
+const qs = new URLSearchParams(location.search);
+const API = qs.get("s") ? `https://script.google.com/macros/s/${qs.get("s")}/exec` : (BAKED_API.startsWith("https://") ? BAKED_API : "");
+const REGIONS = ["Metro Manila","Luzon","Visayas","Mindanao"];
+let SHOP = {}, ITEMS = [], CART = {}, VIEW = "list";
+const PHOTO = {};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const peso = n => "₱" + (+n || 0).toLocaleString("en-PH", {maximumFractionDigits: 2});
+const $ = id => document.getElementById(id);
+
+async function api(action, payload = {}) {
+  const r = await fetch(API, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({action, ...payload})});
+  const j = await r.json(); if (!j.ok) throw new Error(j.error || "Something went wrong"); return j;
+}
+function img(p) {
+  if (!p) return "🧸";
+  if (p.startsWith("drive:")) { const id = p.slice(6); return `<img alt="" loading="lazy" data-drive="${esc(id)}" src="${PHOTO[id] || `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w800`}" onerror="photoFallback(this)">`; }
+  if (p.startsWith("data:image/")) return `<img alt="" src="${p}">`;
+  return "🧸";
+}
+async function photoFallback(el) {
+  const id = el.dataset.drive; if (!id || el.dataset.t) return; el.dataset.t = 1;
+  try { if (!PHOTO[id]) PHOTO[id] = (await api("getPhoto", {id})).dataUrl; el.src = PHOTO[id]; } catch (e) {}
+}
+
+async function init() {
+  if (!API) { $("main").innerHTML = `<div class="empty">This shop link is incomplete. Please ask the seller for the full link.</div>`; return; }
+  try {
+    const r = await api("catalog"); SHOP = r.shop || {}; ITEMS = r.items || [];
+    try { CART = JSON.parse(localStorage.getItem("shop-cart") || "{}"); } catch (e) { CART = {}; }
+    Object.keys(CART).forEach(id => { const it = ITEMS.find(i => i.id === id); if (!it) delete CART[id]; else CART[id] = Math.min(CART[id], it.left); });
+    $("shopName").textContent = SHOP.shopName || "Shop"; document.title = SHOP.shopName || "Shop";
+    $("tagline").textContent = SHOP.tagline || "";
+    if (SHOP.announcement) { $("announce").hidden = false; $("announce").textContent = SHOP.announcement; }
+    renderFooter(); renderList();
+  } catch (e) { $("main").innerHTML = `<div class="empty">Couldn't load the shop right now. Please try again in a moment.<br><small>${esc(e.message)}</small></div>`; }
+}
+function renderFooter() {
+  const c = [];
+  if (SHOP.phone) c.push(`📞 <a href="tel:${esc(SHOP.phone.replace(/[^\d+]/g, ""))}">${esc(SHOP.phone)}</a>`);
+  if (SHOP.email) c.push(`✉️ <a href="mailto:${esc(SHOP.email)}">${esc(SHOP.email)}</a>`);
+  const link = (v, base) => /^https?:\/\//.test(v) ? v : base + v.replace(/^@/, "").replace(/^(m\.me|facebook\.com|instagram\.com|tiktok\.com)\//, "");
+  if (SHOP.messenger) c.push(`💬 <a target="_blank" href="${esc(link(SHOP.messenger, "https://m.me/"))}">Messenger</a>`);
+  if (SHOP.facebook) c.push(`<a target="_blank" href="${esc(link(SHOP.facebook, "https://facebook.com/"))}">Facebook</a>`);
+  if (SHOP.instagram) c.push(`<a target="_blank" href="${esc(link(SHOP.instagram, "https://instagram.com/"))}">Instagram</a>`);
+  if (SHOP.tiktok) c.push(`<a target="_blank" href="${esc(link(SHOP.tiktok, "https://tiktok.com/@"))}">TikTok</a>`);
+  $("footer").innerHTML = (c.length ? `<div class="contacts" style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:10px">${c.join("")}</div>` : "") +
+    `${SHOP.shipFrom ? `Ships from ${esc(SHOP.shipFrom)} · ` : ""}© ${new Date().getFullYear()} ${esc(SHOP.shopName || "")}`;
+}
+
+/* ---------- product list ---------- */
+function renderList() {
+  VIEW = "list"; window.scrollTo(0, 0);
+  if (String(SHOP.open).toLowerCase() === "no") { $("main").innerHTML = `<div class="empty">🌙 The shop is closed right now. Check back soon!</div>`; updateCart(); return; }
+  if (!ITEMS.length) { $("main").innerHTML = `<div class="empty">✨ Everything is sold out for now — new drops coming soon!</div>`; updateCart(); return; }
+  $("main").innerHTML = `<h2>Available now</h2><div class="grid">${ITEMS.map(it => `
+    <div class="card"><div class="ph">${img(it.photo)}</div><div class="bd">
+      <div class="name">${esc(it.name)}</div>
+      ${it.description ? `<div class="desc">${esc(it.description)}</div>` : it.category ? `<div class="desc">${esc(it.category)}</div>` : ""}
+      <div class="row" style="margin-top:auto"><span class="price">${peso(it.price)}</span><span class="left">${it.left <= 3 ? `Only ${it.left} left!` : `${it.left} left`}</span></div>
+      <div class="muted" style="font-size:12px">per box</div>
+      <div id="ctl-${esc(it.id)}">${ctl(it)}</div>
+    </div></div>`).join("")}</div>`;
+  updateCart();
+}
+function ctl(it) {
+  const q = CART[it.id] || 0;
+  if (!q) return `<button class="btn primary" style="width:100%" onclick="setQty('${esc(it.id)}',1)">Add to cart</button>`;
+  return `<div class="row"><div class="stepper"><button onclick="setQty('${esc(it.id)}',${q - 1})">−</button><span>${q}</span><button onclick="setQty('${esc(it.id)}',${q + 1})" ${q >= it.left ? "disabled" : ""}>+</button></div>
+    ${it.left > 1 && q < it.left ? `<button class="btn" style="padding:8px 10px;font-size:12.5px" onclick="setQty('${esc(it.id)}',${it.left})">All ${it.left}</button>` : ""}</div>`;
+}
+function setQty(id, q) {
+  const it = ITEMS.find(i => i.id === id); q = Math.max(0, Math.min(q, it.left));
+  if (q) CART[id] = q; else delete CART[id];
+  localStorage.setItem("shop-cart", JSON.stringify(CART));
+  const el = $("ctl-" + id); if (el) el.innerHTML = ctl(it);
+  updateCart(); if (VIEW === "checkout") renderCheckout();
+}
+function cartLines() { return Object.entries(CART).map(([id, qty]) => { const it = ITEMS.find(i => i.id === id); return it ? {it, qty} : null; }).filter(Boolean); }
+function updateCart() {
+  const L = cartLines(), n = L.reduce((a, x) => a + x.qty, 0), t = L.reduce((a, x) => a + x.qty * x.it.price, 0);
+  $("cartbar").classList.toggle("show", n > 0 && VIEW === "list");
+  $("cartCount").textContent = `🛒 ${n} box${n !== 1 ? "es" : ""}`; $("cartTotal").textContent = peso(t);
+}
+
+/* ---------- checkout ---------- */
+let F = {name: "", phone: "", email: "", messenger: "", delivery: "", region: "", address: "", payment: "", note: ""};
+try { Object.assign(F, JSON.parse(localStorage.getItem("shop-buyer") || "{}"), {payment: "", delivery: ""}); } catch (e) {}
+function etaText(delivery, region) {
+  if (delivery === "Lalamove") return "Same day once confirmed (no exact time)";
+  const v = SHOP["jntEta" + String(region).replace(/\s/g, "")] || "";
+  const m = /(\d+)\s*-\s*(\d+)/.exec(v) || /(\d+)/.exec(v); if (!m) return "To be confirmed";
+  const a = +m[1], b = +(m[2] || m[1]);
+  const d = n => { const x = new Date(); x.setDate(x.getDate() + 1 + n); return x.toLocaleDateString("en-PH", {month: "short", day: "numeric"}); };
+  return `${a}–${b} days after shipping (around ${d(a)} – ${d(b)})`;
+}
+function payOptions(delivery) {
+  if (delivery === "J&T") return [["GCash (pay before shipping)", "Pay first, then we ship"], ["MariBank (pay before shipping)", "Pay first, then we ship"]];
+  if (delivery === "Lalamove") return [["Cash on delivery", "Pay the rider in cash"], ["GCash on delivery", "Send GCash when it arrives"], ["MariBank on delivery", "Send via MariBank when it arrives"], ["GCash (pay before)", "Pay first, then we book the rider"], ["MariBank (pay before)", "Pay first, then we book the rider"]];
+  return [];
+}
+function checkout() { VIEW = "checkout"; updateCart(); renderCheckout(); window.scrollTo(0, 0); }
+function readF() { document.querySelectorAll("#main [data-f]").forEach(el => { if (el.type === "radio") { if (el.checked) F[el.dataset.f] = el.value; } else F[el.dataset.f] = el.value; }); }
+function renderCheckout() {
+  const L = cartLines(); if (!L.length) return renderList();
+  const sub = L.reduce((a, x) => a + x.qty * x.it.price, 0);
+  const fee = F.delivery === "J&T" && F.region ? (+SHOP["jntFee" + F.region.replace(/\s/g, "")] || 0) : 0;
+  const feeLabel = F.delivery === "Lalamove" ? "Paid to the rider" : F.delivery === "J&T" ? (F.region ? (fee ? peso(fee) : "To be confirmed") : "Choose region") : "—";
+  if (!payOptions(F.delivery).some(p => p[0] === F.payment)) F.payment = "";
+  $("main").innerHTML = `
+  <p><button class="btn" onclick="readF();renderList()">← Back to shop</button></p>
+  <section class="panel"><h2 style="margin-top:0">Your order</h2>
+    ${L.map(({it, qty}) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>${esc(it.name)}</b><div class="muted" style="font-size:13px">${peso(it.price)} × ${qty}</div></div>
+      <div class="stepper"><button onclick="readF();setQty('${esc(it.id)}',${qty - 1})">−</button><span>${qty}</span><button onclick="readF();setQty('${esc(it.id)}',${qty + 1})" ${qty >= it.left ? "disabled" : ""}>+</button></div></div>`).join("")}
+  </section>
+  <section class="panel"><h2 style="margin-top:0">Your details</h2><div class="form">
+    <label class="full">Full name *<input data-f="name" value="${esc(F.name)}" autocomplete="name"></label>
+    <label>Contact number *<input data-f="phone" value="${esc(F.phone)}" inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXXX"></label>
+    <label>Email<input data-f="email" value="${esc(F.email)}" type="email" autocomplete="email" placeholder="optional"></label>
+    <label class="full">Messenger name or link<input data-f="messenger" value="${esc(F.messenger)}" placeholder="optional — so we can message you"></label>
+    <input class="hp" data-f="website" tabindex="-1" autocomplete="off">
+  </div></section>
+  <section class="panel"><h2 style="margin-top:0">Delivery</h2><div class="opts">
+    <label class="opt ${F.delivery === "Lalamove" ? "on" : ""}"><input type="radio" name="dl" data-f="delivery" value="Lalamove" ${F.delivery === "Lalamove" ? "checked" : ""} onchange="readF();renderCheckout()">
+      <span>🛵 Lalamove — same day<small>${esc(SHOP.lalamoveNote || "Same-day delivery, no exact time. Lalamove fee paid by the buyer.")}</small></span></label>
+    <label class="opt ${F.delivery === "J&T" ? "on" : ""}"><input type="radio" name="dl" data-f="delivery" value="J&T" ${F.delivery === "J&T" ? "checked" : ""} onchange="readF();renderCheckout()">
+      <span>📦 J&T Express — nationwide<small>Pay before shipping. We'll send you the J&T waybill as proof of shipment.</small></span></label>
+  </div>
+  ${F.delivery === "J&T" ? `<div style="margin-top:12px"><label>Region *<select data-f="region" onchange="readF();renderCheckout()"><option value="">Choose…</option>${REGIONS.map(r => `<option ${F.region === r ? "selected" : ""}>${r}</option>`).join("")}</select></label></div>` : ""}
+  ${F.delivery ? `<div class="note" style="margin-top:12px">🗓 <b>Expected delivery:</b> ${esc(F.delivery === "J&T" && !F.region ? "choose your region" : etaText(F.delivery, F.region))}</div>` : ""}
+  ${F.delivery ? `<div style="margin-top:12px"><label>Complete address *<textarea data-f="address" autocomplete="street-address" placeholder="House no., street, barangay, city, province, landmark">${esc(F.address)}</textarea></label></div>` : ""}
+  </section>
+  ${F.delivery ? `<section class="panel"><h2 style="margin-top:0">Payment</h2><div class="opts">
+    ${payOptions(F.delivery).map(([v, s]) => `<label class="opt ${F.payment === v ? "on" : ""}"><input type="radio" name="pay" data-f="payment" value="${esc(v)}" ${F.payment === v ? "checked" : ""} onchange="readF();renderCheckout()"><span>${esc(v)}<small>${esc(s)}</small></span></label>`).join("")}
+  </div></section>` : ""}
+  <section class="panel"><label>Note to seller<textarea data-f="note" placeholder="optional">${esc(F.note)}</textarea></label>
+    <table class="sum" style="margin-top:12px"><tr><td>Subtotal</td><td>${peso(sub)}</td></tr><tr><td>Shipping</td><td>${feeLabel}</td></tr>
+      <tr class="total"><td>Total</td><td>${peso(sub + fee)}${F.delivery === "J&T" && F.region && !fee ? " + shipping" : F.delivery === "Lalamove" ? " + Lalamove fee" : ""}</td></tr></table>
+    <div class="err" id="err" style="margin-top:12px"></div>
+    <button class="btn primary" id="placeBtn" style="width:100%;margin-top:12px;padding:14px" onclick="placeOrder()">Place order</button>
+    <p class="muted" style="font-size:12.5px;text-align:center;margin-bottom:0">We'll contact you to confirm your order${F.delivery === "J&T" ? " and send payment details" : ""}.</p>
+  </section>`;
+}
+async function placeOrder() {
+  readF(); const e = $("err"); e.style.display = "none";
+  const fail = m => { e.textContent = m; e.style.display = "block"; };
+  if (!F.name.trim() || !F.phone.trim()) return fail("Please enter your name and contact number.");
+  if (!/^[0-9+\-\s()]{7,20}$/.test(F.phone.trim())) return fail("Please enter a valid contact number.");
+  if (!F.delivery) return fail("Please choose Lalamove or J&T.");
+  if (F.delivery === "J&T" && !F.region) return fail("Please choose your region.");
+  if (!F.address.trim()) return fail("Please enter your complete address.");
+  if (!F.payment) return fail("Please choose a payment option.");
+  const b = $("placeBtn"); b.disabled = true; b.textContent = "Placing order…";
+  try {
+    const r = await api("order", {order: {...F, items: cartLines().map(x => ({itemId: x.it.id, qty: x.qty}))}});
+    const {website, note, payment, delivery, region, ...keep} = F; localStorage.setItem("shop-buyer", JSON.stringify(keep));
+    const placed = {...F, ...r, lines: cartLines()};
+    CART = {}; localStorage.removeItem("shop-cart"); success(placed);
+    api("catalog").then(c => { ITEMS = c.items || []; }).catch(() => {});
+  } catch (err) { fail(err.message); b.disabled = false; b.textContent = "Place order"; }
+}
+function success(o) {
+  VIEW = "done"; updateCart(); window.scrollTo(0, 0);
+  const payBefore = /pay before/i.test(o.payment);
+  const acct = [];
+  if (/gcash/i.test(o.payment) && SHOP.gcashNumber) acct.push(`<b>GCash:</b> ${esc(SHOP.gcashNumber)}${SHOP.gcashName ? " – " + esc(SHOP.gcashName) : ""}`);
+  if (/maribank/i.test(o.payment) && SHOP.maribankNumber) acct.push(`<b>MariBank:</b> ${esc(SHOP.maribankNumber)}${SHOP.maribankName ? " – " + esc(SHOP.maribankName) : ""}`);
+  let next;
+  if (o.delivery === "J&T") next = `We'll message you to confirm${o.shippingFee ? "" : " the shipping fee"}. Please <b>pay before shipping</b>${acct.length ? ` to:<br>${acct.join("<br>")}<br>and send us the screenshot` : " — we'll send the payment details"}. Once paid, we ship via J&T and send you the <b>waybill as proof of shipment</b>.`;
+  else if (payBefore) next = `We'll message you to confirm. Please pay${acct.length ? ` to:<br>${acct.join("<br>")}<br>and send us the screenshot` : " — we'll send the payment details"}. Then we book your Lalamove — <b>same day</b>, the rider will message you.`;
+  else next = `We'll message you to confirm, then book your Lalamove — <b>same day</b>, no exact time. Please prepare <b>${peso(o.total)}</b> (${esc(o.payment)}) plus the Lalamove fee for the rider.${acct.length ? "<br>" + acct.join("<br>") : ""}`;
+  $("main").innerHTML = `<div class="success"><div class="big">🎉</div><h2 style="margin:6px 0">Order placed!</h2>
+    <p>Your order number is <b style="font-size:18px">${esc(o.id)}</b><br><span class="muted">Take a screenshot of this page.</span></p></div>
+    <section class="panel"><table class="sum">${o.lines.map(x => `<tr><td>${esc(x.it.name)} × ${x.qty}</td><td>${peso(x.qty * x.it.price)}</td></tr>`).join("")}
+      <tr><td>Shipping</td><td>${o.delivery === "Lalamove" ? "Paid to the rider" : o.shippingFee ? peso(o.shippingFee) : "To be confirmed"}</td></tr>
+      <tr class="total"><td>Total</td><td>${peso(o.total)}</td></tr></table>
+      <p style="margin:12px 0 0"><b>Delivery:</b> ${o.delivery === "J&T" ? "J&T Express – " + esc(o.region) : "Lalamove"}<br><b>Expected:</b> ${esc(o.eta)}<br><b>Payment:</b> ${esc(o.payment)}</p></section>
+    <div class="note">${next}</div>
+    <p style="text-align:center;margin-top:18px"><button class="btn" onclick="renderList()">← Back to shop</button></p>`;
+}
+init();
+</script>
+</body>
+</html>

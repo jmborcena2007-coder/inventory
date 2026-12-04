@@ -33,6 +33,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(env(safe-area-inset-b
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
 .btn.danger{color:var(--bad)}
 .btn.sm{padding:5px 9px;font-size:13px}
+a.btn{text-decoration:none;display:inline-block}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:16px}
 .kpi{background:var(--card);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow);border:1px solid var(--line)}
 .kpi .l{font-size:12.5px;color:var(--ink2);font-weight:600}
@@ -111,6 +112,8 @@ dialog::backdrop{background:rgba(10,5,30,.45)}
     <button data-v="buyers">Buyers &amp; Utang</button>
     <button data-v="sales">Sales Log</button>
     <button data-v="expenses">Expenses</button>
+    <button data-v="orders">Orders</button>
+    <button data-v="shop">Shop</button>
   </nav>
 </header>
 <main id="view"></main>
@@ -128,7 +131,11 @@ const METHODS = ["GCash","Maya","MariBank","Bank transfer","Cash","Other"];
 const DB_NAME="resell-inventory", STORE="kv";
 let S = null; // state {items:[], expenses:[], settings:{}}
 
-function idb(){return new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+let IDB_OK=true,IDB_DB=null;
+function idb(){if(IDB_DB)return Promise.resolve(IDB_DB);if(!IDB_OK||!window.indexedDB)return Promise.reject("no idb");
+  return new Promise((res,rej)=>{let done=false;const to=setTimeout(()=>{if(!done){done=true;IDB_OK=false;rej("idb timeout");}},2500);
+    const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);
+    r.onsuccess=()=>{clearTimeout(to);if(done)return;done=true;IDB_DB=r.result;res(IDB_DB);};r.onerror=()=>{clearTimeout(to);if(!done){done=true;rej(r.error);}};});}
 async function load(){
   try{const db=await idb();const v=await new Promise((res,rej)=>{const t=db.transaction(STORE).objectStore(STORE).get("state");t.onsuccess=()=>res(t.result);t.onerror=()=>rej(t.error);});
     if(v) return v;}catch(e){const ls=localStorage.getItem("resell-state");if(ls)return JSON.parse(ls);}
@@ -179,7 +186,7 @@ const pn=n=>`<span class="${n>=0?'pos':'neg'}">${n<0?'−':''}${peso(Math.abs(n)
 let VIEW="dash", FILTER={q:"",status:"",batch:"",sort:"recent"};
 function go(v){VIEW=v;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));render();window.scrollTo(0,0);}
 document.getElementById("nav").onclick=e=>{if(e.target.dataset.v)go(e.target.dataset.v);};
-function render(){({dash:renderDash,items:renderItems,buyers:renderBuyers,sales:renderSales,expenses:renderExpenses})[VIEW]();}
+function render(){if(!S)return;({dash:renderDash,items:renderItems,buyers:renderBuyers,sales:renderSales,expenses:renderExpenses,orders:renderOrders,shop:renderShop})[VIEW]();updateOrderCount();}
 const batches=()=>[...new Set(S.items.map(i=>i.batch).filter(Boolean))];
 
 function kpi(l,v,s){return `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:""}</div>`;}
@@ -189,7 +196,8 @@ function renderDash(){
   const exp=(S.expenses||[]).reduce((a,e)=>a+(+e.amount||0),0);
   const owing=buyerLedger().filter(b=>b.owed>0);
   const waiting=S.items.filter(i=>["Ordered","In transit","Subject to change"].includes(i.status));
-  let h=`<div class="kpis">
+  const newO=(S.orders||[]).filter(o=>o.status==="New").length;
+  let h=(newO?`<div class="note" style="margin-bottom:12px;cursor:pointer" onclick="go('orders')">🛍 <b>${newO} new shop order${newO>1?"s":""}</b> waiting — tap to review</div>`:"")+`<div class="kpis">
     ${kpi("Puhunan (capital)",peso(t.cost),`${t.items} items`)}
     ${kpi("Collected",peso(t.collected),"cash received")}
     ${kpi("Utang (to collect)",peso(t.owed),`${owing.length} buyer${owing.length!==1?"s":""}`)}
@@ -356,7 +364,8 @@ function editItem(id){
     <label>Supplier / shop<input id="f_supplier" value="${esc(draft.supplier)}" placeholder="e.g. Taobao, Shopee"></label>
     <label>Order date<input id="f_orderDate" type="date" value="${esc(draft.orderDate)}"></label>
     <label>Arrival date<input id="f_arrivalDate" type="date" value="${esc(draft.arrivalDate)}"></label>
-    <label class="full">Notes<textarea id="f_notes">${esc(draft.notes)}</textarea></label>
+    <label class="full">Notes (private)<textarea id="f_notes">${esc(draft.notes)}</textarea></label>
+    <label class="full">Shop description (shown to buyers)<textarea id="f_description" placeholder="e.g. Sealed box, 6 designs + 1 secret">${esc(draft.description||"")}</textarea></label>
     <div class="full note" id="live"></div>
   </div>
   <h2 style="display:flex;justify-content:space-between;align-items:center">Sales / buyers <button class="btn sm" type="button" onclick="addSaleRow()">＋ Add buyer</button></h2>
@@ -371,7 +380,7 @@ function editItem(id){
   dlg.querySelectorAll(".form input,.form select").forEach(el=>el.addEventListener("input",live));live();
   if(isNew)setTimeout(()=>document.getElementById("f_name").focus(),50);
 }
-function readForm(){["name","category","batch","status","supplier","orderDate","arrivalDate","notes"].forEach(k=>draft[k]=document.getElementById("f_"+k).value.trim());
+function readForm(){["name","category","batch","status","supplier","orderDate","arrivalDate","notes","description"].forEach(k=>draft[k]=document.getElementById("f_"+k).value.trim());
   ["qty","price","cost","shipping"].forEach(k=>draft[k]=+document.getElementById("f_"+k).value||0);}
 function live(){readForm();const c=calc(draft);document.getElementById("live").innerHTML=
   `<b>Auto-computed:</b> ${peso(c.unitCost)} cost/box · ${c.left} boxes left · expected income ${peso(c.projected)} · expected profit ${pn(c.profitProjected)} · utang ${peso(c.owed)}`;}
@@ -447,6 +456,170 @@ async function resetData(){if(!confirm("Erase all inventory data on this device?
 function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2000);}
 dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close();});
 
+/* ===================== Orders (from the shop) ===================== */
+const ORDER_STATUSES=["New","Confirmed","Paid","Shipped","Delivered","Cancelled"];
+let ORDER_FILTER="open";
+const SHOP_BASE="https://jmborcena2007-coder.github.io/inventory/shop.html";
+function shopLink(){if(!CFG.url)return SHOP_BASE;const m=/\/macros\/s\/([^/]+)\/exec/.exec(CFG.url);return m?`${SHOP_BASE}?s=${m[1]}`:SHOP_BASE;}
+function orderBadge(st){const m={New:"b-bad",Confirmed:"b-warn",Paid:"b-info",Shipped:"b-info",Delivered:"b-good",Cancelled:"b-mute"};const ic={New:"🆕",Confirmed:"✓",Paid:"₱",Shipped:"📦",Delivered:"✓✓",Cancelled:"✕"};return `<span class="badge ${m[st]||'b-mute'}">${ic[st]||""} ${esc(st)}</span>`;}
+function updateOrderCount(){const n=(S.orders||[]).filter(o=>o.status==="New").length;const b=document.querySelector('#nav [data-v="orders"]');if(b)b.textContent=n?`Orders (${n})`:"Orders";}
+const isPayBefore=o=>/pay before/i.test(o.payment||"");
+const payMethod=o=>/gcash/i.test(o.payment)?"GCash":/maribank/i.test(o.payment)?"MariBank":"Cash";
+function fmtDT(s){if(!s)return "";const d=new Date(s);return isNaN(d)?s:d.toLocaleString("en-PH",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});}
+
+function renderOrders(){
+  const v=document.getElementById("view");
+  if(!CFG.url){v.innerHTML=`<div class="empty">Connect Google Sheets in <b>⚙︎ Data</b> to receive shop orders.</div>`;return;}
+  const all=[...(S.orders||[])].sort((a,b)=>(b.created||"").localeCompare(a.created||""));
+  const groups={open:o=>!["Delivered","Cancelled"].includes(o.status),...Object.fromEntries(ORDER_STATUSES.map(s=>[s,o=>o.status===s])),all:()=>true};
+  const list=all.filter(groups[ORDER_FILTER]);
+  const cnt=k=>all.filter(groups[k]).length;
+  let h=`<div class="toolbar" style="align-items:center">
+    <select id="of" style="max-width:220px">${[["open","Open orders"],...ORDER_STATUSES.map(s=>[s,s]),["all","All orders"]].map(([k,l])=>`<option value="${k}" ${ORDER_FILTER===k?"selected":""}>${l} (${cnt(k)})</option>`).join("")}</select>
+    <button class="btn" onclick="pull(true)">⟳ Refresh</button>
+    <button class="btn" onclick="copyText(shopLink(),'Shop link copied')">🔗 Copy shop link</button>
+    <a class="btn" href="${shopLink()}" target="_blank" style="text-decoration:none">🛍 Open shop</a></div>`;
+  if(!list.length)h+=`<div class="empty">No orders here yet. Share your shop link with buyers!</div>`;
+  h+=`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(310px,1fr))">${list.map(orderCard).join("")}</div>`;
+  v.innerHTML=h;v.querySelector("#of").onchange=e=>{ORDER_FILTER=e.target.value;renderOrders();};
+}
+function orderCard(o){
+  return `<div class="card" onclick="showOrder('${esc(o.id)}')"><div class="bd">
+    <div class="row"><span class="name">${esc(o.name)}</span>${orderBadge(o.status)}</div>
+    <div class="meta">${esc(o.id)} · ${fmtDT(o.created)}</div>
+    <div>${esc(o.itemsText)}</div>
+    <div class="row"><span class="meta">${o.delivery==="J&T"?"📦 J&T – "+esc(o.region):"🛵 Lalamove"} · ${esc(o.payment)}</span><b>${peso(o.total)}</b></div>
+  </div></div>`;
+}
+function contactLinks(o){
+  const L=[];
+  if(o.phone)L.push(`<a class="btn sm" href="tel:${esc(o.phone.replace(/[^\d+]/g,""))}">📞 Call</a><a class="btn sm" href="sms:${esc(o.phone.replace(/[^\d+]/g,""))}">💬 Text</a>`);
+  if(o.email)L.push(`<a class="btn sm" href="mailto:${esc(o.email)}">✉️ Email</a>`);
+  if(o.messenger){const m=o.messenger.trim();const url=/^https?:\/\//.test(m)?m:(/^[\w.]+$/.test(m)?`https://m.me/${m}`:"");L.push(url?`<a class="btn sm" href="${esc(url)}" target="_blank">Messenger</a>`:`<span class="meta">Messenger: ${esc(m)}</span>`);}
+  return L.join(" ");
+}
+function showOrder(id){
+  const o=(S.orders||[]).find(x=>x.id===id);if(!o)return;
+  const step=[];
+  if(o.status==="New")step.push(`<button class="btn primary" onclick="confirmOrder('${o.id}')">✓ Confirm order</button>`);
+  if(["Confirmed"].includes(o.status))step.push(`<button class="btn primary" onclick="setOrderStatus('${o.id}','Paid')">₱ Mark paid</button>`);
+  if(["Confirmed","Paid"].includes(o.status))step.push(`<button class="btn ${o.status==="Paid"?"primary":""}" onclick="setOrderStatus('${o.id}','Shipped')">📦 Mark shipped</button>`);
+  if(o.status==="Shipped")step.push(`<button class="btn primary" onclick="setOrderStatus('${o.id}','Delivered')">✓✓ Delivered</button>`);
+  dlg.innerHTML=`<div class="dlg-h"><h3>${esc(o.id)}</h3><button class="btn sm" onclick="dlg.close()">✕</button></div>
+  <div class="dlg-b">
+    <div class="chips" style="margin-bottom:10px">${orderBadge(o.status)}<span class="badge b-mute">${o.delivery==="J&T"?"📦 J&T – "+esc(o.region):"🛵 Lalamove"}</span><span class="badge b-mute">${esc(o.payment)}</span></div>
+    <div class="name">${esc(o.name)}</div>
+    <div class="meta">${esc(o.phone)}${o.email?" · "+esc(o.email):""}${o.messenger?" · Messenger: "+esc(o.messenger):""}</div>
+    <div style="margin:8px 0" class="chips">${contactLinks(o)}</div>
+    <div class="note"><b>Address:</b> ${esc(o.address)}<br><b>Expected delivery:</b> ${esc(o.eta)}${o.buyerNote?`<br><b>Buyer note:</b> ${esc(o.buyerNote)}`:""}<br><b>Ordered:</b> ${fmtDT(o.created)}</div>
+    <h2>Items</h2>
+    <div class="tablewrap"><table><tr><th>Item</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Total</th></tr>
+      ${(o.items||[]).map(x=>`<tr><td>${esc(x.name)}</td><td class="n">${x.qty}</td><td class="n">${peso(x.price)}</td><td class="n">${peso(x.qty*x.price)}</td></tr>`).join("")}
+      <tr><td colspan="3">Shipping fee ${o.delivery==="Lalamove"?"(Lalamove — buyer pays rider)":""}</td><td class="n">${o.delivery==="Lalamove"?"—":o.shippingFee?peso(o.shippingFee):"To be confirmed"}</td></tr>
+      <tr><td colspan="3"><b>Total</b></td><td class="n"><b>${peso(o.total)}</b></td></tr></table></div>
+    <h2>Update</h2>
+    <div class="form">
+      ${o.delivery==="J&T"?`<label>J&T shipping fee (₱)<input id="o_fee" type="number" inputmode="decimal" value="${o.shippingFee||""}" placeholder="0"></label>`:""}
+      <label class="${o.delivery==="J&T"?"":"full"}">${o.delivery==="J&T"?"J&T tracking / waybill no.":"Lalamove booking ref"}<input id="o_track" value="${esc(o.tracking)}"></label>
+      <div class="full photo-pick"><div class="pv" id="opv">${o.proof?imgTag(o.proof):"🧾"}</div>
+        <label class="btn" style="text-align:center">Upload proof of shipment<input type="file" accept="image/*" id="o_proof" hidden></label></div>
+      <label class="full">My notes<textarea id="o_note">${esc(o.adminNote)}</textarea></label>
+      <label>Status<select id="o_status">${ORDER_STATUSES.map(s=>`<option ${o.status===s?"selected":""}>${s}</option>`).join("")}</select></label>
+      <div style="display:flex;align-items:flex-end"><button class="btn" style="width:100%" onclick="saveOrderEdits('${o.id}')">💾 Save changes</button></div>
+    </div>
+    <h2>Message the buyer</h2>
+    <div class="chips"><button class="btn sm" onclick="copyText(orderMsg('${o.id}','confirm'),'Confirmation message copied')">📋 Confirmation + payment</button>
+      <button class="btn sm" onclick="copyText(orderMsg('${o.id}','shipped'),'Shipping message copied')">📋 Shipped / proof</button>
+      <button class="btn sm" onclick="copyText(orderMsg('${o.id}','thanks'),'Thank-you message copied')">📋 Thank you</button></div>
+    <p class="muted" style="font-size:12.5px">Copy, then paste in Messenger or SMS. For J&T, attach the waybill photo as proof of shipment.</p>
+  </div>
+  <div class="dlg-f">${o.status!=="Cancelled"?`<button class="btn danger" onclick="cancelOrder('${o.id}')">Cancel order</button>`:`<button class="btn danger" onclick="deleteOrder('${o.id}')">Delete</button>`}${step.join("")}</div>`;
+  if(!dlg.open)dlg.showModal();
+  document.getElementById("o_proof").onchange=async e=>{const f=e.target.files[0];if(!f)return;toast("Uploading proof…");
+    try{const d=await compress(f,1400,.8);const r=await api("photo",{dataUrl:d,name:"proof-"+o.id});PHOTO_CACHE[r.id]=d;o.proof="drive:"+r.id;await api("updateOrder",{order:o});document.getElementById("opv").innerHTML=imgTag(o.proof);toast("Proof saved");}catch(err){alert("Upload failed: "+err.message);}};
+}
+async function syncOrder(o,msg){try{await api("updateOrder",{order:o});await saveLocal();render();updateOrderCount();showOrder(o.id);if(msg)toast(msg);}catch(e){alert("Couldn't update the order: "+e.message);}}
+async function saveOrderEdits(id){
+  const o=S.orders.find(x=>x.id===id);const fee=document.getElementById("o_fee");
+  if(fee){o.shippingFee=+fee.value||0;o.total=(o.items||[]).reduce((a,x)=>a+x.qty*x.price,0)+o.shippingFee;}
+  o.tracking=document.getElementById("o_track").value.trim();o.adminNote=document.getElementById("o_note").value.trim();
+  const st=document.getElementById("o_status").value;
+  if(st!==o.status){if(st==="Cancelled")return cancelOrder(id);if(o.status==="New"&&st!=="New"){await confirmOrder(id,true);o.status=st;}else return setOrderStatus(id,st);}
+  await syncOrder(o,"Order saved");
+}
+async function confirmOrder(id,silent){
+  const o=S.orders.find(x=>x.id===id);
+  for(const x of o.items||[]){const it=S.items.find(i=>i.id===x.itemId);
+    if(!it){alert(`Item "${x.name}" isn't in your inventory anymore.`);return;}
+    const left=calc(it).left;if(x.qty>left&&!confirm(`${it.name} only has ${left} box(es) left but this order wants ${x.qty}. Confirm anyway?`))return;}
+  (o.items||[]).forEach(x=>{const it=S.items.find(i=>i.id===x.itemId);it.sales=it.sales||[];
+    if(!it.sales.some(s=>s.orderId===o.id))it.sales.push({id:uid(),buyer:o.name,qty:x.qty,amount:x.qty*x.price,paid:0,method:payMethod(o),personal:false,date:today(),note:`Shop order ${o.id} · ${o.delivery}`,orderId:o.id});
+    if(it.status==="In stock"&&calc(it).left===0)it.status="Sold out";});
+  o.status="Confirmed";await save();if(!silent)await syncOrder(o,"Confirmed — stock updated. Send the confirmation message!");
+}
+async function setOrderStatus(id,st){
+  const o=S.orders.find(x=>x.id===id);
+  if(st==="Shipped"&&o.delivery==="J&T"&&!o.tracking&&!(document.getElementById("o_track")?.value.trim())&&!confirm("No J&T tracking number yet. Mark as shipped anyway?"))return;
+  const t=document.getElementById("o_track");if(t)o.tracking=t.value.trim();
+  const markPaid=st==="Paid"||(st==="Delivered"&&!isPayBefore(o)&&confirm("Mark as paid too (cash/COD received)?"));
+  if(st==="Shipped"&&o.delivery==="J&T"&&o.status==="Confirmed"&&!confirm("J&T orders should be paid before shipping. Ship anyway?"))return;
+  if(markPaid){S.items.forEach(it=>(it.sales||[]).forEach(s=>{if(s.orderId===o.id)s.paid=s.amount;}));await save();}
+  o.status=st;await syncOrder(o,`Marked ${st.toLowerCase()}`);
+}
+async function cancelOrder(id){
+  const o=S.orders.find(x=>x.id===id);if(!confirm(`Cancel order ${o.id} from ${o.name}? Boxes go back to stock.`))return;
+  let changed=false;S.items.forEach(it=>{const n=(it.sales||[]).length;it.sales=(it.sales||[]).filter(s=>s.orderId!==o.id);if(it.sales.length!==n){changed=true;if(it.status==="Sold out"&&calc(it).left>0)it.status="In stock";}});
+  if(changed)await save();o.status="Cancelled";await syncOrder(o,"Order cancelled");
+}
+async function deleteOrder(id){if(!confirm("Delete this order permanently?"))return;try{await api("deleteOrder",{id});S.orders=S.orders.filter(x=>x.id!==id);await saveLocal();dlg.close();render();updateOrderCount();toast("Deleted");}catch(e){alert(e.message);}}
+function orderMsg(id,kind){
+  const o=S.orders.find(x=>x.id===id),sh=S.shop||{};
+  const items=(o.items||[]).map(x=>`• ${x.name} ×${x.qty} – ${peso(x.qty*x.price)}`).join("\n");
+  const pay=[];if(/gcash/i.test(o.payment)&&sh.gcashNumber)pay.push(`GCash: ${sh.gcashNumber}${sh.gcashName?" ("+sh.gcashName+")":""}`);
+  if(/maribank/i.test(o.payment)&&sh.maribankNumber)pay.push(`MariBank: ${sh.maribankNumber}${sh.maribankName?" ("+sh.maribankName+")":""}`);
+  const shopName=sh.shopName||"our shop";
+  if(kind==="confirm"){
+    let m=`Hi ${o.name}! 😊 Thank you for ordering from ${shopName}. Your order ${o.id} is confirmed:\n${items}\n`;
+    if(o.delivery==="J&T"){m+=`Shipping (J&T – ${o.region}): ${o.shippingFee?peso(o.shippingFee):"to follow"}\nTotal: ${peso(o.total)}\n\nPlease pay before shipping via ${payMethod(o)}${pay.length?":\n"+pay.join("\n"):""}\nand send the screenshot here. Once paid, I'll ship via J&T and send you the waybill as proof of shipment. Expected delivery: ${o.eta}.`;}
+    else if(isPayBefore(o)){m+=`Total: ${peso(o.total)} (Lalamove fee paid to the rider)\n\nPlease pay via ${payMethod(o)}${pay.length?":\n"+pay.join("\n"):""}\nand send the screenshot. Delivery is same day via Lalamove (no exact time) — the rider will message you.`;}
+    else{m+=`Total: ${peso(o.total)} — ${o.payment.replace(" on delivery","")} on delivery${/gcash|maribank/i.test(o.payment)&&pay.length?"\n"+pay.join("\n"):""}\nLalamove fee is paid to the rider. Delivery is same day (no exact time) — the rider will message you.`;}
+    return m+"\n\nThank you! 💜";
+  }
+  if(kind==="shipped"){
+    if(o.delivery==="J&T")return `Hi ${o.name}! 📦 Your order ${o.id} has been shipped via J&T Express.\nTracking / waybill no.: ${o.tracking||"(to follow)"}\nYou can track it on the J&T Express PH website or app.\nExpected delivery: ${o.eta}\nAttached is the proof of shipment. Thank you! 💜`;
+    return `Hi ${o.name}! 🛵 Your order ${o.id} is on the way via Lalamove today.${o.tracking?`\nBooking ref: ${o.tracking}`:""}\nThe rider will message or call you. ${isPayBefore(o)?"":`Please prepare ${peso(o.total)} (${o.payment}). `}Thank you! 💜`;
+  }
+  return `Hi ${o.name}! Thank you for ordering from ${shopName} 💜 Hope you love your pulls! Send us a photo of your unboxing — and see you on the next drop! 🧸`;
+}
+function copyText(t,msg){navigator.clipboard?.writeText(t).then(()=>toast(msg||"Copied"),()=>prompt("Copy this:",t));}
+
+/* ===================== Shop settings ===================== */
+const SHOP_FIELDS=[
+  ["Shop",[["shopName","Shop name"],["tagline","Tagline"],["announcement","Announcement banner (optional)","e.g. New drop this Friday!"],["open","Shop open for orders?","sel:yes,no"]]],
+  ["Your contacts (shown to customers)",[["showContacts","Show contacts on the shop?","sel:no,yes"],["phone","Contact number"],["email","Email"],["messenger","Messenger link or username","e.g. m.me/yourpage"],["facebook","Facebook page link"],["instagram","Instagram"],["tiktok","TikTok"]]],
+  ["Payment details (shown after a buyer orders)",[["gcashName","GCash account name"],["gcashNumber","GCash number"],["maribankName","MariBank account name"],["maribankNumber","MariBank account no."]]],
+  ["Delivery",[["shipFrom","Ships from (city/area)","e.g. Quezon City"],["lalamoveNote","Lalamove note","",true],
+    ["jntEtaMetroManila","J&T days – Metro Manila","e.g. 1-3"],["jntFeeMetroManila","J&T fee – Metro Manila (₱)","blank = to be confirmed"],
+    ["jntEtaLuzon","J&T days – Luzon"],["jntFeeLuzon","J&T fee – Luzon (₱)","blank = to be confirmed"],
+    ["jntEtaVisayas","J&T days – Visayas"],["jntFeeVisayas","J&T fee – Visayas (₱)","blank = to be confirmed"],
+    ["jntEtaMindanao","J&T days – Mindanao"],["jntFeeMindanao","J&T fee – Mindanao (₱)","blank = to be confirmed"]]]];
+function renderShop(){
+  const v=document.getElementById("view");const sh=S.shop||{};
+  if(!CFG.url){v.innerHTML=`<div class="empty">Connect Google Sheets in <b>⚙︎ Data</b> first — your shop reads from it.</div>`;return;}
+  const live=S.items.filter(i=>i.status==="In stock"&&calc(i).left>0&&+i.price>0);
+  let h=`<div class="note" style="margin-bottom:12px">Your shop shows only items with status <b>In stock</b> that have boxes left (${live.length} right now${live.length?": "+esc(live.map(i=>i.name).join(", ")):""}). Change an item's status to <b>In stock</b> when it arrives.</div>
+  <div class="toolbar"><button class="btn" onclick="copyText(shopLink(),'Shop link copied')">🔗 Copy shop link</button><a class="btn" href="${shopLink()}" target="_blank" style="text-decoration:none">🛍 Open shop</a></div>`;
+  SHOP_FIELDS.forEach(([title,fields])=>{
+    h+=`<h2>${title}</h2>${title.startsWith("Your contacts")?`<p class="meta" style="margin-top:-6px">On hold until your FB page is ready — keep “Show contacts” on <b>no</b>.</p>`:""}<div class="form">`;
+    fields.forEach(([k,l,ph,full])=>{const val=sh[k]??"";
+      if(ph&&ph.startsWith("sel:"))h+=`<label>${l}<select data-k="${k}">${ph.slice(4).split(",").map(o=>`<option ${String(val)===o?"selected":""}>${o}</option>`).join("")}</select></label>`;
+      else h+=`<label class="${full||k==="tagline"||k==="announcement"?"full":""}">${l}<input data-k="${k}" value="${esc(val)}" placeholder="${esc(ph||"")}"></label>`;});
+    h+=`</div>`;});
+  h+=`<div style="margin-top:16px"><button class="btn primary" onclick="saveShop()">💾 Save shop settings</button></div>`;
+  v.innerHTML=h;
+}
+async function saveShop(){S.shop=S.shop||{};document.querySelectorAll("#view [data-k]").forEach(el=>S.shop[el.dataset.k]=el.value.trim());await save();toast("Shop settings saved");}
+
 /* ===================== Google Sheets cloud sync ===================== */
 let CFG=JSON.parse(localStorage.getItem("resell-cloud")||"{}"), SYNC_TEXT="Offline", pushTimer=null, pushing=false, pushAgain=false;
 const PHOTO_CACHE={};
@@ -466,7 +639,7 @@ async function api(action,payload={},url=CFG.url,pin=CFG.pin){
   const res=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,pin,...payload})});
   const j=await res.json();if(!j.ok&&!j.conflict)throw new Error(j.error||"Request failed");return j;
 }
-function cleanForCloud(st){return {items:st.items,expenses:st.expenses||[]};}
+function cleanForCloud(st){const c={items:st.items,expenses:st.expenses||[]};if(st.shop)c.shop=st.shop;return c;}
 function schedulePush(){if(!CFG.url)return;setSync("⟳ Saving…","b-warn");clearTimeout(pushTimer);pushTimer=setTimeout(push,700);}
 async function push(force=false){
   if(!CFG.url)return;
@@ -494,14 +667,14 @@ async function push(force=false){
   finally{pushing=false;if(pushAgain){pushAgain=false;push();}}
 }
 async function applyRemote(d){
-  S.items=d.items||[];S.expenses=d.expenses||[];S.version=d.version||"";S.pending=false;
+  S.items=d.items||[];S.expenses=d.expenses||[];if(d.shop)S.shop=d.shop;S.orders=d.orders||[];S.version=d.version||"";S.pending=false;
   await saveLocal();render();setSync("☁︎ Synced","b-good");
 }
 async function pull(manual=false){
   if(!CFG.url){setSync("☁︎ Offline","b-mute");return;}
   try{
     setSync("⟳ Syncing…","b-warn");
-    if(S.pending){await push();if(manual)toast("Synced");return;}
+    if(S.pending){await push();if(S.pending){if(manual)toast("Saved, but couldn't sync yet");return;}}
     const r=await api("load");await applyRemote(r.data);if(manual){toast("Synced");if(dlg.open)openSettings();}
   }catch(e){setSync("⚠ Not synced","b-bad");if(manual)alert("Couldn't reach Google Sheets: "+e.message);}
 }
@@ -527,7 +700,8 @@ function disconnect(){if(!confirm("Stop syncing on this device? Your data stays 
 window.addEventListener("online",()=>pull());
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&CFG.url&&!pushing)pull();});
 
-(async()=>{S=await load();S.expenses=S.expenses||[];render();if(CFG.url)pull();})();
+(async()=>{S=await load();S.expenses=S.expenses||[];S.orders=S.orders||[];render();if(CFG.url)pull();
+  setInterval(()=>{if(CFG.url&&document.visibilityState==="visible"&&!pushing&&!dlg.open&&["dash","orders"].includes(VIEW))pull();},90000);})();
 </script>
 </body>
 </html>
