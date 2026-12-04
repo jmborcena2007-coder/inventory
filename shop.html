@@ -112,7 +112,11 @@ textarea{min-height:76px;resize:vertical}
 .err{background:var(--bad-bg);color:var(--bad);border-radius:16px;padding:11px 14px;font-weight:800;display:none}
 .empty{text-align:center;color:var(--ink2);padding:40px 10px;font-weight:800;font-size:16px}
 .empty svg{width:130px;display:block;margin:0 auto 10px}
-.contacts a{color:var(--pink-d);font-weight:800;text-decoration:none;background:#fff;padding:6px 12px;border-radius:999px;border:2px solid var(--line)}
+.contacts a{color:var(--pink-d);font-weight:800;text-decoration:none;background:#fff;padding:8px 14px;border-radius:999px;border:2px solid var(--line);box-shadow:0 3px 0 var(--line);display:inline-flex;align-items:center;gap:6px}
+.contact-card{background:#fff;border:3px dashed var(--line);border-radius:var(--radius);padding:18px 16px;margin:34px auto 0;max-width:640px;text-align:center;box-shadow:0 5px 0 #ffeaf3}
+.contact-card h3{margin:0 0 4px;color:var(--pink-d);font-size:21px}
+.contact-card p{margin:0 0 14px;color:var(--ink2);font-weight:700}
+.bug-link{background:none;border:0;color:var(--ink2);font:800 13px "Nunito";text-decoration:underline dotted;cursor:pointer;margin-top:12px}
 footer{color:var(--ink2);text-align:center;font-size:13px;font-weight:700;padding:44px 0 130px}
 .success{text-align:center;padding:24px 10px 10px;animation:pop .5s ease}
 .success svg{width:150px}
@@ -201,19 +205,22 @@ async function init() {
     $("tagline").textContent = SHOP.tagline || "";
     if (SHOP.announcement) { $("announce").hidden = false; $("announce").textContent = SHOP.announcement; }
     renderFooter(); renderList();
-  } catch (e) { $("main").innerHTML = `<div class="empty">Couldn't load the shop right now. Please try again in a moment.<br><small>${esc(e.message)}</small></div>`; }
+  } catch (e) { $("main").innerHTML = `<div class="empty">Couldn't load the shop right now. Please try again in a moment.<br><small>${esc(e.message)}</small></div>`; SHOP = SHOP || {}; renderFooter(); }
 }
+const BAKED_CONTACTS = {phone: "+63 955 160 2699", email: "popcartunboxna@gmail.com", messenger: "https://m.me/61597322965424", facebook: "https://www.facebook.com/61597322965424"};
 function renderFooter() {
+  if (!["phone","email","messenger","facebook"].some(k => SHOP[k])) Object.assign(SHOP, BAKED_CONTACTS);
   const c = [];
-  if (SHOP.phone) c.push(`📞 <a href="tel:${esc(SHOP.phone.replace(/[^\d+]/g, ""))}">${esc(SHOP.phone)}</a>`);
-  if (SHOP.email) c.push(`✉️ <a href="mailto:${esc(SHOP.email)}">${esc(SHOP.email)}</a>`);
+  if (SHOP.phone) c.push(`<a href="tel:${esc(SHOP.phone.replace(/[^\d+]/g, ""))}">📞 ${esc(SHOP.phone)}</a>`);
+  if (SHOP.email) c.push(`<a href="mailto:${esc(SHOP.email)}">✉️ ${esc(SHOP.email)}</a>`);
   const link = (v, base) => /^https?:\/\//.test(v) ? v : base + v.replace(/^@/, "").replace(/^(m\.me|facebook\.com|instagram\.com|tiktok\.com)\//, "");
-  if (SHOP.messenger) c.push(`💬 <a target="_blank" href="${esc(link(SHOP.messenger, "https://m.me/"))}">Messenger</a>`);
-  if (SHOP.facebook) c.push(`<a target="_blank" href="${esc(link(SHOP.facebook, "https://facebook.com/"))}">Facebook</a>`);
+  if (SHOP.messenger) c.push(`<a target="_blank" rel="noopener" href="${esc(link(SHOP.messenger, "https://m.me/"))}">💬 Messenger</a>`);
+  if (SHOP.facebook) c.push(`<a target="_blank" rel="noopener" href="${esc(link(SHOP.facebook, "https://facebook.com/"))}">📘 Facebook page</a>`);
   if (SHOP.instagram) c.push(`<a target="_blank" href="${esc(link(SHOP.instagram, "https://instagram.com/"))}">Instagram</a>`);
   if (SHOP.tiktok) c.push(`<a target="_blank" href="${esc(link(SHOP.tiktok, "https://tiktok.com/@"))}">TikTok</a>`);
-  $("footer").innerHTML = (c.length ? `<div class="contacts" style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:10px">${c.join("")}</div>` : "") +
-    `${SHOP.shipFrom ? `📍 Ships from ${esc(SHOP.shipFrom)}<br>` : ""}Made with 💗 by ${esc(SHOP.shopName || "Pop Cart: Unbox na")} · © ${new Date().getFullYear()}`;
+  $("footer").innerHTML = (c.length ? `<div class="contact-card"><h3>💌 Say hi!</h3><p>Questions about an order or a plushie? Message us anytime ♡</p><div class="contacts" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${c.join("")}</div></div>` : "") +
+    `<div style="margin-top:22px">` +
+    `${SHOP.shipFrom ? `📍 Ships from ${esc(SHOP.shipFrom)}<br>` : ""}Made with 💗 by ${esc(SHOP.shopName || "Pop Cart: Unbox na")} · © ${new Date().getFullYear()}</div><button class="bug-link" onclick="reportBug()">🐞 Something not working? Report a problem</button>`;
 }
 
 /* ---------- product list ---------- */
@@ -346,6 +353,40 @@ function success(o) {
     <div class="note">${next}</div>
     <p style="text-align:center;margin-top:18px"><button class="btn" onclick="renderList()">← Back to shop</button></p>`;
   heartRain();
+}
+/* ---------- report a problem ---------- */
+const ERRS = [];
+window.addEventListener("error", e => { ERRS.push(`${e.message} @${(e.filename || "").split("/").pop()}:${e.lineno}`); if (ERRS.length > 5) ERRS.shift(); });
+window.addEventListener("unhandledrejection", e => { ERRS.push("Promise: " + (e.reason && e.reason.message || e.reason)); if (ERRS.length > 5) ERRS.shift(); });
+let PREV_VIEW = "list";
+function reportBug() {
+  PREV_VIEW = VIEW; VIEW = "bug"; updateCart(); window.scrollTo(0, 0);
+  $("main").innerHTML = `<p><button class="btn" onclick="backFromBug()">← Back</button></p>
+  <section class="panel"><h2>🐞 Report a problem</h2>
+    <p style="margin:-4px 0 14px;color:var(--ink2);font-weight:700">Oops! Tell us what went wrong and we'll fix it right away ♡</p>
+    <div class="form">
+      <label class="full">What happened? *<textarea id="bugMsg" placeholder="e.g. I tapped Place order and nothing happened"></textarea></label>
+      <label class="full">Your contact (optional)<input id="bugContact" placeholder="so we can tell you when it's fixed"></label>
+      <input class="hp" id="bugHp" tabindex="-1" autocomplete="off">
+    </div>
+    <div class="err" id="bugErr" style="margin-top:12px"></div>
+    <button class="btn primary" id="bugBtn" style="width:100%;margin-top:14px" onclick="sendBug()">Send report ♡</button>
+    <p class="muted" style="font-size:12px;text-align:center;margin:10px 0 0">We'll also include your device type and the page you were on, to help fix it faster.</p>
+  </section>`;
+}
+function backFromBug() { if (PREV_VIEW === "checkout") checkout(); else renderList(); }
+async function sendBug() {
+  const msg = $("bugMsg").value.trim(), err = $("bugErr"); err.style.display = "none";
+  if (msg.length < 5) { err.textContent = "Please tell us a little more about the problem."; err.style.display = "block"; return; }
+  const b = $("bugBtn"); b.disabled = true; b.textContent = "Sending…";
+  const details = [`view:${PREV_VIEW}`, `items:${ITEMS.length}`, `cart:${JSON.stringify(CART)}`, `screen:${innerWidth}x${innerHeight}`, ERRS.length ? "errors:" + ERRS.join(" | ") : ""].filter(Boolean).join(" · ");
+  try {
+    const r = await api("bug", {bug: {message: msg, contact: $("bugContact").value.trim(), page: location.href.replace(/([?&]s=)[^&]+/, "$1…"), device: navigator.userAgent, details, website: $("bugHp").value}});
+    $("main").innerHTML = `<div class="success"><div style="font-size:64px">🧸🔧</div><h2>Thank you!</h2><p style="font-weight:800">Report ${esc(r.id || "")} sent. We're fixing it ♡</p>
+      <p><button class="btn" onclick="backFromBug()">← Back to shop</button></p></div>`;
+  } catch (e) {
+    err.innerHTML = `Couldn't send right now. Please email us at <b>${esc(SHOP.email || BAKED_CONTACTS.email)}</b> instead.`; err.style.display = "block"; b.disabled = false; b.textContent = "Send report ♡";
+  }
 }
 init();
 </script>

@@ -607,7 +607,12 @@ function renderShop(){
   const v=document.getElementById("view");const sh=S.shop||{};
   if(!CFG.url){v.innerHTML=`<div class="empty">Connect Google Sheets in <b>⚙︎ Data</b> first — your shop reads from it.</div>`;return;}
   const live=S.items.filter(i=>i.status==="In stock"&&calc(i).left>0&&+i.price>0);
-  let h=`<div class="note" style="margin-bottom:12px">Your shop shows only items with status <b>In stock</b> that have boxes left (${live.length} right now${live.length?": "+esc(live.map(i=>i.name).join(", ")):""}). Change an item's status to <b>In stock</b> when it arrives.</div>
+  const bugs=(S.bugs||[]).filter(b=>b.status!=="Fixed");
+  let h=bugs.length?`<h2 style="margin-top:0">🐞 Bug reports from the shop (${bugs.length})</h2>
+    <div class="note" style="margin-bottom:8px">Tell Mochi <b>"check bug reports"</b> to get these fixed, or copy them and paste in the chat.</div>
+    <div class="toolbar"><button class="btn sm" onclick="copyText(bugsText(),'Bug reports copied — paste them to Mochi')">📋 Copy for Mochi</button></div>
+    <div class="tablewrap" style="margin-bottom:16px"><table><tr><th>Date</th><th>What happened</th><th>From</th><th></th></tr>${bugs.map(b=>`<tr><td class="meta">${esc(b.created)}</td><td>${esc(b.message)}</td><td class="meta">${esc(b.contact||"—")}</td><td><button class="btn sm" onclick="fixBug('${esc(b.id)}')">✓ Fixed</button></td></tr>`).join("")}</table></div>`:"";
+  h+=`<div class="note" style="margin-bottom:12px">Your shop shows only items with status <b>In stock</b> that have boxes left (${live.length} right now${live.length?": "+esc(live.map(i=>i.name).join(", ")):""}). Change an item's status to <b>In stock</b> when it arrives.</div>
   <div class="toolbar"><button class="btn" onclick="copyText(shopLink(),'Shop link copied')">🔗 Copy shop link</button><a class="btn" href="${shopLink()}" target="_blank" style="text-decoration:none">🛍 Open shop</a></div>`;
   SHOP_FIELDS.forEach(([title,fields])=>{
     h+=`<h2>${title}</h2>${title.startsWith("Your contacts")?`<p class="meta" style="margin-top:-6px">On hold until your FB page is ready — keep “Show contacts” on <b>no</b>.</p>`:""}<div class="form">`;
@@ -618,6 +623,8 @@ function renderShop(){
   h+=`<div style="margin-top:16px"><button class="btn primary" onclick="saveShop()">💾 Save shop settings</button></div>`;
   v.innerHTML=h;
 }
+function bugsText(){return "Pop Cart shop bug reports:\n"+(S.bugs||[]).filter(b=>b.status!=="Fixed").map(b=>`- ${b.id} (${b.created}): ${b.message}\n  page: ${b.page}\n  device: ${b.device}\n  details: ${b.details}`).join("\n");}
+async function fixBug(id){try{await api("updateBug",{id,status:"Fixed"});const b=S.bugs.find(x=>x.id===id);if(b)b.status="Fixed";await saveLocal();render();toast("Marked fixed");}catch(e){alert(e.message);}}
 async function saveShop(){S.shop=S.shop||{};document.querySelectorAll("#view [data-k]").forEach(el=>S.shop[el.dataset.k]=el.value.trim());await save();toast("Shop settings saved");}
 
 /* ===================== Google Sheets cloud sync ===================== */
@@ -667,7 +674,7 @@ async function push(force=false){
   finally{pushing=false;if(pushAgain){pushAgain=false;push();}}
 }
 async function applyRemote(d){
-  S.items=d.items||[];S.expenses=d.expenses||[];if(d.shop){S.shop=d.shop;if(S.shop.shopName==="Unbox Ka Na!"){S.shop.shopName="Pop Cart: Unbox na";S.shop.tagline="Cute plushies & blind boxes — sealed, authentic, and ready for a cozy new home 🧸";setTimeout(()=>save(),500);}}S.orders=d.orders||[];S.version=d.version||"";S.pending=false;
+  S.items=d.items||[];S.expenses=d.expenses||[];if(d.shop){S.shop=d.shop;if(S.shop.shopName==="Unbox Ka Na!"){S.shop.shopName="Pop Cart: Unbox na";S.shop.tagline="Cute plushies & blind boxes — sealed, authentic, and ready for a cozy new home 🧸";setTimeout(()=>save(),500);}}S.orders=d.orders||[];S.bugs=d.bugs||[];S.version=d.version||"";S.pending=false;
   await saveLocal();render();setSync("☁︎ Synced","b-good");
 }
 async function pull(manual=false){
