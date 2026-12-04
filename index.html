@@ -507,7 +507,8 @@ async function pull(manual=false){
 }
 async function connect(){
   const url=val("c_url"),pin=val("c_pin");
-  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url))return alert("That doesn't look like an Apps Script Web app URL (it should start with https://script.google.com/macros/s/…/exec).");
+  if(/googleusercontent\.com/.test(url))return alert("That's the temporary address Google shows after opening the link — it won't work.\n\nIn Apps Script go to Deploy → Manage deployments and copy the Web app URL (starts with https://script.google.com/macros/s/ and ends with /exec).");
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(url))return alert("That doesn't look like the Web app URL. It should start with https://script.google.com/macros/s/ and end with /exec.");
   try{
     setSync("⟳ Connecting…","b-warn");
     const r=await api("load",{},url,pin);
