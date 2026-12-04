@@ -102,6 +102,7 @@ dialog::backdrop{background:rgba(10,5,30,.45)}
 <header>
   <div class="top">
     <h1>🧸 Reselling Inventory</h1>
+    <span id="sync" class="badge b-mute" onclick="openSettings()" style="cursor:pointer">☁︎ Offline</span>
     <button class="btn sm" onclick="openSettings()">⚙︎ Data</button>
   </div>
   <nav id="nav">
@@ -133,8 +134,12 @@ async function load(){
     if(v) return v;}catch(e){const ls=localStorage.getItem("resell-state");if(ls)return JSON.parse(ls);}
   return JSON.parse(JSON.stringify(SEED));
 }
-async function save(){
+async function save(opts={}){
   S.updatedAt=new Date().toISOString();
+  if(!opts.fromCloud){S.pending=true;schedulePush();}
+  await saveLocal();
+}
+async function saveLocal(){
   try{const db=await idb();await new Promise((res,rej)=>{const t=db.transaction(STORE,"readwrite");t.objectStore(STORE).put(S,"state");t.oncomplete=res;t.onerror=()=>rej(t.error);});}
   catch(e){try{localStorage.setItem("resell-state",JSON.stringify(S));}catch(e2){alert("Could not save — storage full? Export a backup.");}}
 }
@@ -212,7 +217,7 @@ function cardHTML(it){
   const c=calc(it),st=autoStatus(it);
   const pct=x=>c.total?(x/c.total*100):0;
   return `<div class="card" onclick="showItem('${it.id}')">
-    <div class="ph">${it.photo?`<img src="${it.photo}" alt="" loading="lazy">`:"🧸"}</div>
+    <div class="ph">${it.photo?`${imgTag(it.photo,'loading="lazy"')}`:"🧸"}</div>
     <div class="bd">
       <div class="row"><span class="name">${esc(it.name)}</span>${badge(st)}</div>
       <div class="meta">${c.total} boxes · ${peso(it.price)} each${it.batch?` · ${esc(it.batch)}`:""}</div>
@@ -239,7 +244,7 @@ function renderItems(){
     <select id="fb"><option value="">All batches</option>${batches().map(s=>`<option ${f.batch===s?"selected":""}>${esc(s)}</option>`).join("")}</select>
     <select id="so">${[["recent","Newest"],["name","Name A–Z"],["profit","Highest profit"],["left","Most stock left"],["owed","Most utang"]].map(([v,l])=>`<option value="${v}" ${f.sort===v?"selected":""}>${l}</option>`).join("")}</select>
   </div>`;
-  h+=items.length?`<div class="grid">${items.map(cardHTML).join("")}</div>`:`<div class="empty">No items yet. Tap <b>＋ New item</b>, or import your backup from <b>⚙︎ Data</b>.</div>`;
+  h+=items.length?`<div class="grid">${items.map(cardHTML).join("")}</div>`:`<div class="empty">No items yet. Tap <b>＋ New item</b>, or connect Google Sheets in <b>⚙︎ Data</b>.</div>`;
   const v=document.getElementById("view");v.innerHTML=h;
   const q=v.querySelector("#q");q.oninput=e=>{f.q=e.target.value;const pos=e.target.selectionStart;renderItems();const n=document.getElementById("q");n.focus();n.setSelectionRange(pos,pos);};
   v.querySelector("#fs").onchange=e=>{f.status=e.target.value;renderItems();};
@@ -308,7 +313,7 @@ function showItem(id){
   const it=S.items.find(i=>i.id===id);if(!it)return;const c=calc(it);
   dlg.innerHTML=`<div class="dlg-h"><h3>${esc(it.name)}</h3><button class="btn sm" onclick="dlg.close()">✕</button></div>
   <div class="dlg-b">
-    ${it.photo?`<img class="detail-hero" src="${it.photo}" alt="">`:""}
+    ${it.photo?`${imgTag(it.photo,'class="detail-hero"')}`:""}
     <div class="chips" style="margin:10px 0">${badge(autoStatus(it))}${it.batch?`<span class="badge b-mute">${esc(it.batch)}</span>`:""}${it.category?`<span class="badge b-mute">${esc(it.category)}</span>`:""}</div>
     <div class="kpis">
       ${kpi("Boxes",`${c.left} <span class="muted" style="font-size:14px">/ ${c.total} left</span>`,`${c.sold} sold${c.personal?`, ${c.personal} personal`:""}`)}
@@ -337,7 +342,7 @@ function editItem(id){
   const isNew=!it;
   dlg.innerHTML=`<div class="dlg-h"><h3>${isNew?"New item":"Edit item"}</h3><button class="btn sm" onclick="dlg.close()">✕</button></div>
   <div class="dlg-b"><div class="form">
-    <div class="full photo-pick"><div class="pv" id="pv">${draft.photo?`<img src="${draft.photo}">`:"📷"}</div>
+    <div class="full photo-pick"><div class="pv" id="pv">${draft.photo?imgTag(draft.photo):"📷"}</div>
       <div style="display:flex;flex-direction:column;gap:6px"><label class="btn" style="text-align:center">Upload / take photo<input type="file" accept="image/*" id="photoIn" hidden></label>
       ${draft.photo?`<button class="btn sm danger" type="button" onclick="draft.photo='';document.getElementById('pv').innerHTML='📷'">Remove photo</button>`:""}</div></div>
     <label class="full">Item name<input id="f_name" value="${esc(draft.name)}" placeholder="e.g. Labubu Big Into Energy"></label>
@@ -408,8 +413,16 @@ function compress(file,max=900,q=.78){return new Promise((res,rej)=>{const img=n
 function openSettings(){
   dlg.innerHTML=`<div class="dlg-h"><h3>Your data</h3><button class="btn sm" onclick="dlg.close()">✕</button></div>
   <div class="dlg-b" style="display:flex;flex-direction:column;gap:12px">
-    <div class="note">Your inventory is saved <b>in this browser on this device</b>${S.updatedAt?` (last change ${new Date(S.updatedAt).toLocaleString("en-PH")})`:""}. To move it to another phone or laptop, <b>Export backup</b> here and <b>Import</b> it there. Export regularly so you never lose data.</div>
-    <button class="btn primary" onclick="exportJSON()">⬇︎ Export backup (.json)</button>
+    <h2 style="margin:0">☁︎ Google Sheets sync</h2>
+    ${CFG.url?`<div class="note">Connected ✓ — changes save to your Google Sheet automatically and show up on all your devices.<br>Status: <b>${esc(SYNC_TEXT)}</b>${S.updatedAt?`<br>Last change: ${new Date(S.updatedAt).toLocaleString("en-PH")}`:""}</div>
+      <button class="btn primary" onclick="pull(true)">⟳ Sync now</button>
+      <button class="btn danger" onclick="disconnect()">Disconnect this device</button>`
+    :`<div class="note">Not connected — data is only saved on this device. Paste the Web app URL and PIN from your Google Sheet setup to sync everywhere.</div>
+      <label class="meta">Web app URL<input id="c_url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+      <label class="meta">PIN<input id="c_pin" type="password" inputmode="numeric" placeholder="the PIN you set in the script"></label>
+      <button class="btn primary" onclick="connect()">Connect</button>`}
+    <h2 style="margin:8px 0 0">Backups &amp; export</h2>
+    <button class="btn" onclick="exportJSON()">⬇︎ Export backup (.json)</button>
     <button class="btn" onclick="document.getElementById('importFile').click()">⬆︎ Import backup</button>
     <button class="btn" onclick="exportCSV()">📊 Export to Excel (.csv)</button>
     <button class="btn" onclick="window.print()">🖨 Print / save as PDF</button>
@@ -427,14 +440,93 @@ function exportCSV(){
   download(`inventory-${today()}.csv`,"﻿"+rows.map(r=>r.map(q).join(",")).join("\r\n"),"text/csv");toast("CSV downloaded");
 }
 document.getElementById("importFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;
-  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items))throw 0;if(!confirm(`Replace current data with this backup (${d.items.length} items)?`))return;S=d;S.expenses=S.expenses||[];await save();dlg.close();render();toast("Backup imported");}
+  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items))throw 0;if(!confirm(`Replace current data with this backup (${d.items.length} items)?`))return;const v=S.version;S=d;S.version=v;S.expenses=S.expenses||[];await save();dlg.close();render();toast("Backup imported");}
   catch(err){alert("That file isn't a valid inventory backup.");}e.target.value="";};
-async function resetData(){if(!confirm("Erase all inventory data on this device? Export a backup first if unsure."))return;S=JSON.parse(JSON.stringify(SEED));await save();dlg.close();render();toast("Reset done");}
+async function resetData(){if(!confirm("Erase all inventory data on this device? Export a backup first if unsure."))return;const v=S.version;S=JSON.parse(JSON.stringify(SEED));S.version=v;await save();dlg.close();render();toast("Reset done");}
 
 function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2000);}
 dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close();});
 
-(async()=>{S=await load();S.expenses=S.expenses||[];render();})();
+/* ===================== Google Sheets cloud sync ===================== */
+let CFG=JSON.parse(localStorage.getItem("resell-cloud")||"{}"), SYNC_TEXT="Offline", pushTimer=null, pushing=false, pushAgain=false;
+const PHOTO_CACHE={};
+function setSync(txt,cls){SYNC_TEXT=txt;const el=document.getElementById("sync");el.textContent=txt;el.className="badge "+cls;}
+function driveThumb(id){return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w1000`;}
+function imgTag(p,extra=""){
+  if(!p)return "";
+  if(p.startsWith("drive:")){const id=p.slice(6);
+    return `<img ${extra} alt="" data-drive="${esc(id)}" src="${PHOTO_CACHE[id]||driveThumb(id)}" onerror="photoFallback(this)">`;}
+  return `<img ${extra} alt="" src="${p}">`;
+}
+async function photoFallback(img){ // file not public: fetch it through the script
+  const id=img.dataset.drive;if(!id||img.dataset.tried)return;img.dataset.tried=1;
+  try{if(!PHOTO_CACHE[id]){const r=await api("getPhoto",{id});if(r.ok)PHOTO_CACHE[id]=r.dataUrl;}if(PHOTO_CACHE[id])img.src=PHOTO_CACHE[id];}catch(e){}
+}
+async function api(action,payload={},url=CFG.url,pin=CFG.pin){
+  const res=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,pin,...payload})});
+  const j=await res.json();if(!j.ok&&!j.conflict)throw new Error(j.error||"Request failed");return j;
+}
+function cleanForCloud(st){return {items:st.items,expenses:st.expenses||[]};}
+function schedulePush(){if(!CFG.url)return;setSync("⟳ Saving…","b-warn");clearTimeout(pushTimer);pushTimer=setTimeout(push,700);}
+async function push(force=false){
+  if(!CFG.url)return;
+  if(pushing){pushAgain=true;return;}
+  pushing=true;
+  try{
+    setSync("⟳ Saving…","b-warn");
+    // upload any new photos to Google Drive first
+    for(const it of S.items){
+      if(it.photo&&it.photo.startsWith("data:")){
+        const r=await api("photo",{dataUrl:it.photo,name:it.name});
+        PHOTO_CACHE[r.id]=it.photo;it.photo="drive:"+r.id;await saveLocal();
+      }
+    }
+    const r=await api("save",{data:cleanForCloud(S),baseVersion:S.version||"",force});
+    if(r.conflict){
+      pushing=false;
+      if(confirm("Your inventory was changed on another device.\n\nOK = load the latest from Google Sheets (your last change on this device is discarded)\nCancel = overwrite Google Sheets with this device's version")){
+        await applyRemote(r.data);toast("Loaded latest version");
+      }else{await push(true);}
+      return;
+    }
+    S.version=r.version;S.pending=false;await saveLocal();setSync("☁︎ Synced","b-good");
+  }catch(e){setSync("⚠ Not synced","b-bad");console.error(e);}
+  finally{pushing=false;if(pushAgain){pushAgain=false;push();}}
+}
+async function applyRemote(d){
+  S.items=d.items||[];S.expenses=d.expenses||[];S.version=d.version||"";S.pending=false;
+  await saveLocal();render();setSync("☁︎ Synced","b-good");
+}
+async function pull(manual=false){
+  if(!CFG.url){setSync("☁︎ Offline","b-mute");return;}
+  try{
+    setSync("⟳ Syncing…","b-warn");
+    if(S.pending){await push();if(manual)toast("Synced");return;}
+    const r=await api("load");await applyRemote(r.data);if(manual){toast("Synced");if(dlg.open)openSettings();}
+  }catch(e){setSync("⚠ Not synced","b-bad");if(manual)alert("Couldn't reach Google Sheets: "+e.message);}
+}
+async function connect(){
+  const url=val("c_url"),pin=val("c_pin");
+  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url))return alert("That doesn't look like an Apps Script Web app URL (it should start with https://script.google.com/macros/s/…/exec).");
+  try{
+    setSync("⟳ Connecting…","b-warn");
+    const r=await api("load",{},url,pin);
+    CFG={url,pin};localStorage.setItem("resell-cloud",JSON.stringify(CFG));
+    const remote=r.data;
+    if(!(remote.items||[]).length&&S.items.length){
+      if(confirm(`Connected! Your Google Sheet is empty.\nUpload the ${S.items.length} items on this device to it?`)){S.version=remote.version||"";S.pending=true;await saveLocal();await push(true);}
+      else await applyRemote(remote);
+    }else if(S.items.length&&(remote.items||[]).length&&!confirm(`Connected! The Google Sheet has ${remote.items.length} items.\n\nOK = use the Google Sheet data on this device (recommended)\nCancel = overwrite the Sheet with this device's ${S.items.length} items`)){
+      S.version=remote.version||"";S.pending=true;await saveLocal();await push(true);
+    }else await applyRemote(remote);
+    openSettings();toast("Connected to Google Sheets");
+  }catch(e){setSync("⚠ Not connected","b-bad");alert("Couldn't connect: "+e.message+"\n\nCheck the URL and PIN, and that the script is deployed with access “Anyone”.");}
+}
+function disconnect(){if(!confirm("Stop syncing on this device? Your data stays in Google Sheets."))return;CFG={};localStorage.removeItem("resell-cloud");setSync("☁︎ Offline","b-mute");openSettings();}
+window.addEventListener("online",()=>pull());
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&CFG.url&&!pushing)pull();});
+
+(async()=>{S=await load();S.expenses=S.expenses||[];render();if(CFG.url)pull();})();
 </script>
 </body>
 </html>
