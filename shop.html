@@ -52,7 +52,7 @@ h1,h2,h3,.name,.price,.btn,.brand{font-family:"Fredoka","Nunito",sans-serif}
 .sec-title{text-align:center;margin:30px 0 4px;font-size:26px;color:var(--pink-d)}
 .sec-sub{text-align:center;color:var(--ink2);font-weight:700;margin:0 0 18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
-.card{position:relative;background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);border:3px solid var(--line);overflow:visible;display:flex;flex-direction:column;transition:transform .2s cubic-bezier(.3,1.6,.6,1)}
+.card{min-width:0;position:relative;background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);border:3px solid var(--line);overflow:visible;display:flex;flex-direction:column;transition:transform .2s cubic-bezier(.3,1.6,.6,1)}
 .card:hover{transform:translateY(-4px) rotate(-.6deg)}
 .card:nth-child(4n+2){border-color:#e3d6ff;box-shadow:0 6px 0 #e3d6ff,0 14px 30px rgba(170,140,255,.18)}
 .card:nth-child(4n+3){border-color:#c9eedd;box-shadow:0 6px 0 #c9eedd,0 14px 30px rgba(120,200,160,.18)}
@@ -63,7 +63,7 @@ h1,h2,h3,.name,.price,.btn,.brand{font-family:"Fredoka","Nunito",sans-serif}
 .sticker{position:absolute;top:-10px;right:-8px;z-index:2;background:var(--bad);color:#fff;font:800 12px "Nunito";padding:6px 10px;border-radius:999px;transform:rotate(8deg);box-shadow:0 3px 0 #c43c66;white-space:nowrap}
 .sticker.calm{background:var(--mint);color:#2f6b55;box-shadow:0 3px 0 #86cdb2}
 .bd{padding:12px 14px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
-.name{font-weight:600;font-size:18px;line-height:1.2}
+.name{font-weight:600;font-size:18px;line-height:1.2;overflow-wrap:anywhere}
 .desc{color:var(--ink2);font-size:13px;font-weight:700}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tag{display:inline-flex;align-items:center;gap:6px;background:var(--pink-l);border-radius:14px 999px 999px 14px;padding:4px 14px 4px 10px;position:relative}
@@ -146,16 +146,40 @@ footer{color:var(--ink2);text-align:center;font-size:13px;font-weight:700;paddin
 .heart-rain{position:fixed;top:0;font-size:22px;z-index:20;pointer-events:none;animation:fall linear forwards}
 @media (max-width:560px){
   .form{grid-template-columns:1fr}
-  .brand .b1{font-size:36px}.brand .b2{font-size:16px}
-  .m-bear{width:84px}.m-bunny{width:66px;margin-left:-10px}
-  .tagline{font-size:13.5px}
-  .chip{font-size:11.5px;padding:5px 10px}
-  .chips{gap:6px}
-  .grid{grid-template-columns:repeat(2,1fr);gap:12px}
-  .price{font-size:17px}.name{font-size:15.5px}.bd{padding:10px 10px 14px}
+  .hero{padding:calc(env(safe-area-inset-top) + 16px) 0 52px}
+  .hero .wrap{gap:8px}
+  .brand .b1{font-size:34px;display:inline}.brand .b2{font-size:14px;margin-top:6px;padding:4px 11px 5px}
+  .m-bear{width:70px}.m-bunny{width:54px;margin-left:-8px}
+  .tagline{font-size:13px;margin-top:10px}
+  .chips{flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{font-size:11px;padding:4px 9px;white-space:nowrap;flex-shrink:0}
+  .float{display:none}
+  .announce{font-size:12.5px;padding:8px 12px;margin-top:-30px}
+  .sec-title{font-size:21px;margin-top:22px}.sec-sub{font-size:13px;margin-bottom:14px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .card{border-width:2px;border-radius:20px}
+  .card:hover{transform:none}
+  .ph{margin:6px 6px 0;border-radius:15px}
+  .bd{padding:8px 9px 10px;gap:4px}
+  .name{font-size:14.5px}
+  .desc{font-size:11.5px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .card .more{font-size:11px}
+  .per{display:none}
+  .tag{padding:2px 9px 2px 7px}.tag::before{width:6px;height:6px}
+  .price{font-size:16px}
+  .sticker{font-size:10.5px;padding:4px 8px;top:-8px;right:-5px}
+  .card .btn{padding:8px 6px;font-size:13px;box-shadow:0 3px 0 var(--pink-d)}
+  .card .stepper button{width:28px;height:28px;font-size:17px}
+  .card .stepper span{min-width:22px;font-size:14px}
+  .card .row .btn{padding:6px 8px;font-size:11.5px}
   .btn{padding:10px 12px;font-size:14px}
-  .ph{margin:7px 7px 0;border-radius:16px}
-  .tag{padding:3px 10px 3px 8px}
+  .contact-card{padding:14px 12px}
+  .contacts a{font-size:12.5px;padding:7px 11px}
+}
+@media (max-width:350px){
+  .grid{gap:8px}.bd{padding:7px 7px 9px}.name{font-size:13.5px}.price{font-size:15px}
+  .card .btn{font-size:12px}.brand .b1{font-size:30px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -253,7 +277,7 @@ function renderList() {
     <div class="card"><span class="sticker ${it.left <= 3 ? "" : "calm"}">${it.left <= 3 ? `Only ${it.left} left!` : `${it.left} left`}</span><div class="ph" onclick="openItem('${esc(it.id)}')">${img(it.photo)}</div><div class="bd">
       <div class="name" onclick="openItem('${esc(it.id)}')">${esc(it.name)}</div>
       ${it.description ? `<div class="desc">${esc(it.description.split("\n")[0].slice(0, 70))}${it.description.length > 70 || it.description.includes("\n") ? "…" : ""}</div>` : it.category ? `<div class="desc">${esc(it.category)}</div>` : ""}
-      <span class="more" onclick="openItem('${esc(it.id)}')">${(it.samples || []).length ? `📸 ${it.samples.length + 1} photos · ` : ""}See details ›</span>
+      <span class="more" onclick="openItem('${esc(it.id)}')">${(it.samples || []).length ? `📸 ${it.samples.length + 1}${innerWidth < 400 ? "" : " photos"} · ` : ""}${innerWidth < 400 ? "Details ›" : "See details ›"}</span>
       <div class="row" style="margin-top:auto"><span class="tag"><span class="price">${peso(it.price)}</span></span><span class="per">per box</span></div>
       <div id="ctl-${esc(it.id)}">${ctl(it)}</div>
     </div></div>`).join("")}</div>`;
@@ -300,7 +324,7 @@ async function shareItem(id) {
 window.addEventListener("hashchange", () => { const m = /^#item-(.+)$/.exec(location.hash); if (m && VIEW !== "item") openItem(decodeURIComponent(m[1])); });
 function ctl(it) {
   const q = CART[it.id] || 0;
-  if (!q) return `<button class="btn primary" style="width:100%" onclick="setQty('${esc(it.id)}',1)">Add to cart ♡</button>`;
+  if (!q) return `<button class="btn primary" style="width:100%" onclick="setQty('${esc(it.id)}',1)">${innerWidth < 400 && VIEW === "list" ? "Add ♡" : "Add to cart ♡"}</button>`;
   return `<div class="row"><div class="stepper"><button onclick="setQty('${esc(it.id)}',${q - 1})">−</button><span>${q}</span><button onclick="setQty('${esc(it.id)}',${q + 1})" ${q >= it.left ? "disabled" : ""}>+</button></div>
     ${it.left > 1 && q < it.left ? `<button class="btn" style="padding:8px 10px;font-size:12.5px" onclick="setQty('${esc(it.id)}',${it.left})">All ${it.left}</button>` : ""}</div>`;
 }
