@@ -558,13 +558,18 @@ function showOrder(id){
   document.getElementById("o_proof").onchange=async e=>{const f=e.target.files[0];if(!f)return;toast("Uploading proof…");
     try{const d=await compress(f,1400,.8);const r=await api("photo",{dataUrl:d,name:"proof-"+o.id});PHOTO_CACHE[r.id]=d;o.proof="drive:"+r.id;await api("updateOrder",{order:o});document.getElementById("opv").innerHTML=imgTag(o.proof);toast("Proof saved");}catch(err){alert("Upload failed: "+err.message);}};
 }
+async function saveNow(){
+  S.updatedAt=new Date().toISOString();S.pending=true;await saveLocal();clearTimeout(pushTimer);
+  for(let i=0;i<75&&pushing;i++)await new Promise(r=>setTimeout(r,200));
+  await push();return !S.pending;
+}
 async function syncOrder(o,msg){try{await api("updateOrder",{order:o});await saveLocal();render();updateOrderCount();showOrder(o.id);if(msg)toast(msg);}catch(e){alert("Couldn't update the order: "+e.message);}}
 async function saveOrderEdits(id){
   const o=S.orders.find(x=>x.id===id);const fee=document.getElementById("o_fee");
   if(fee){o.shippingFee=+fee.value||0;o.total=(o.items||[]).reduce((a,x)=>a+x.qty*x.price,0)+o.shippingFee;}
   o.tracking=document.getElementById("o_track").value.trim();o.adminNote=document.getElementById("o_note").value.trim();
   const st=document.getElementById("o_status").value;
-  if(st!==o.status){if(st==="Cancelled")return cancelOrder(id);if(o.status==="New"&&st!=="New"){await confirmOrder(id,true);o.status=st;}else return setOrderStatus(id,st);}
+  if(st!==o.status){if(st==="Cancelled")return cancelOrder(id);if(o.status==="New"&&st!=="New"){if(!await confirmOrder(id,true))return;o.status=st;}else return setOrderStatus(id,st);}
   await syncOrder(o,"Order saved");
 }
 async function confirmOrder(id,silent){
@@ -575,7 +580,8 @@ async function confirmOrder(id,silent){
   (o.items||[]).forEach(x=>{const it=S.items.find(i=>i.id===x.itemId);it.sales=it.sales||[];
     if(!it.sales.some(s=>s.orderId===o.id))it.sales.push({id:uid(),buyer:o.name,qty:x.qty,amount:x.qty*x.price,paid:0,method:payMethod(o),personal:false,date:today(),note:`Shop order ${o.id} · ${o.delivery}`,orderId:o.id});
     if(it.status==="In stock"&&calc(it).left===0)it.status="Sold out";});
-  o.status="Confirmed";await save();if(!silent)await syncOrder(o,"Confirmed — stock updated. Send the confirmation message!");
+  if(!await saveNow()){alert("Couldn't save the stock change to Google Sheets, so the order is still New. Check your internet and tap Confirm again.");render();return false;}
+  o.status="Confirmed";if(!silent)await syncOrder(o,"Confirmed — stock updated. Send the confirmation message!");return true;
 }
 async function setOrderStatus(id,st){
   const o=S.orders.find(x=>x.id===id);
@@ -583,13 +589,14 @@ async function setOrderStatus(id,st){
   const t=document.getElementById("o_track");if(t)o.tracking=t.value.trim();
   const markPaid=st==="Paid"||(st==="Delivered"&&!isPayBefore(o)&&confirm("Mark as paid too (cash/COD received)?"));
   if(st==="Shipped"&&o.delivery==="J&T"&&o.status==="Confirmed"&&!confirm("J&T orders should be paid before shipping. Ship anyway?"))return;
-  if(markPaid){S.items.forEach(it=>(it.sales||[]).forEach(s=>{if(s.orderId===o.id)s.paid=s.amount;}));await save();}
+  if(markPaid){S.items.forEach(it=>(it.sales||[]).forEach(s=>{if(s.orderId===o.id)s.paid=s.amount;}));if(!await saveNow()){alert("Couldn't save the payment to Google Sheets. Check your internet and try again.");return;}}
   o.status=st;await syncOrder(o,`Marked ${st.toLowerCase()}`);
 }
 async function cancelOrder(id){
   const o=S.orders.find(x=>x.id===id);if(!confirm(`Cancel order ${o.id} from ${o.name}? Boxes go back to stock.`))return;
   let changed=false;S.items.forEach(it=>{const n=(it.sales||[]).length;it.sales=(it.sales||[]).filter(s=>s.orderId!==o.id);if(it.sales.length!==n){changed=true;if(it.status==="Sold out"&&calc(it).left>0)it.status="In stock";}});
-  if(changed)await save();o.status="Cancelled";await syncOrder(o,"Order cancelled");
+  if(changed&&!await saveNow()){alert("Couldn't save to Google Sheets, so the order wasn't cancelled. Check your internet and try again.");return;}
+  o.status="Cancelled";await syncOrder(o,"Order cancelled");
 }
 async function deleteOrder(id){if(!confirm("Delete this order permanently?"))return;try{await api("deleteOrder",{id});S.orders=S.orders.filter(x=>x.id!==id);await saveLocal();dlg.close();render();updateOrderCount();toast("Deleted");}catch(e){alert(e.message);}}
 function orderMsg(id,kind){
