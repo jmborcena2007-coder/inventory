@@ -197,7 +197,8 @@ function renderDash(){
   const owing=buyerLedger().filter(b=>b.owed>0);
   const waiting=S.items.filter(i=>["Ordered","In transit","Subject to change"].includes(i.status));
   const newO=(S.orders||[]).filter(o=>o.status==="New").length;
-  let h=(newO?`<div class="note" style="margin-bottom:12px;cursor:pointer" onclick="go('orders')">🛍 <b>${newO} new shop order${newO>1?"s":""}</b> waiting — tap to review</div>`:"")+`<div class="kpis">
+  const sm=CFG.url&&S.shop?shopMode():"";
+  let h=(sm?`<div style="margin-bottom:10px;cursor:pointer" onclick="go('shop')"><span class="badge ${sm==="Open"?"b-good":sm==="Closed"?"b-mute":"b-warn"}">Shop: ${sm==="Open"?"🟢 Open":sm==="Closed"?"🌙 Closed":"⏳ Coming soon"+(S.shop.openAt?" · opens "+new Date(S.shop.openAt+":00+08:00").toLocaleString("en-PH",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"")}</span></div>`:"")+(newO?`<div class="note" style="margin-bottom:12px;cursor:pointer" onclick="go('orders')">🛍 <b>${newO} new shop order${newO>1?"s":""}</b> waiting — tap to review</div>`:"")+`<div class="kpis">
     ${kpi("Puhunan (capital)",peso(t.cost),`${t.items} items`)}
     ${kpi("Collected",peso(t.collected),"cash received")}
     ${kpi("Utang (to collect)",peso(t.owed),`${owing.length} buyer${owing.length!==1?"s":""}`)}
@@ -622,7 +623,7 @@ function copyText(t,msg){navigator.clipboard?.writeText(t).then(()=>toast(msg||"
 
 /* ===================== Shop settings ===================== */
 const SHOP_FIELDS=[
-  ["Shop",[["shopName","Shop name"],["tagline","Tagline"],["announcement","Announcement banner (optional)","e.g. New drop this Friday!"],["open","Shop open for orders?","sel:yes,no"]]],
+  ["Shop",[["shopName","Shop name"],["tagline","Tagline"],["announcement","Announcement banner (optional)","e.g. New drop this Friday!"]]],
   ["Your contacts (shown to customers)",[["showContacts","Show contacts on the shop?","sel:no,yes"],["phone","Contact number"],["email","Email"],["messenger","Messenger link or username","e.g. m.me/yourpage"],["facebook","Facebook page link"],["instagram","Instagram"],["tiktok","TikTok"]]],
   ["Payment details (shown after a buyer orders)",[["gcashName","GCash account name"],["gcashNumber","GCash number"],["maribankName","MariBank account name"],["maribankNumber","MariBank account no."]]],
   ["Delivery",[["shipFrom","Ships from (city/area)","e.g. Quezon City"],["lalamoveNote","Lalamove note","",true],
@@ -635,10 +636,18 @@ function renderShop(){
   if(!CFG.url){v.innerHTML=`<div class="empty">Connect Google Sheets in <b>⚙︎ Data</b> first — your shop reads from it.</div>`;return;}
   const live=S.items.filter(i=>i.status==="In stock"&&calc(i).left>0&&+i.price>0);
   const bugs=(S.bugs||[]).filter(b=>b.status!=="Fixed");
+  const mode=shopMode();
   let h=bugs.length?`<h2 style="margin-top:0">🐞 Bug reports from the shop (${bugs.length})</h2>
     <div class="note" style="margin-bottom:8px">Tell Mochi <b>"check bug reports"</b> to get these fixed, or copy them and paste in the chat.</div>
     <div class="toolbar"><button class="btn sm" onclick="copyText(bugsText(),'Bug reports copied — paste them to Mochi')">📋 Copy for Mochi</button></div>
     <div class="tablewrap" style="margin-bottom:16px"><table><tr><th>Date</th><th>What happened</th><th>From</th><th></th></tr>${bugs.map(b=>`<tr><td class="meta">${esc(b.created)}</td><td>${esc(b.message)}</td><td class="meta">${esc(b.contact||"—")}</td><td><button class="btn sm" onclick="fixBug('${esc(b.id)}')">✓ Fixed</button></td></tr>`).join("")}</table></div>`:"";
+  h+=`<h2 style="margin-top:0">Shop status</h2>
+  <div class="kpi" style="margin-bottom:14px">
+    <div class="chips" style="margin-bottom:10px">
+      ${[["Open","🟢 Open","b-good"],["Closed","🌙 Closed","b-mute"],["Coming soon","⏳ Coming soon","b-warn"]].map(([m,l])=>`<button class="btn ${mode===m?"primary":""}" onclick="pickMode('${m}')">${l}</button>`).join("")}
+    </div>
+    <div id="modeBox">${modeBox(mode)}</div>
+  </div>`;
   h+=`<div class="note" style="margin-bottom:12px">Your shop shows only items with status <b>In stock</b> that have boxes left (${live.length} right now${live.length?": "+esc(live.map(i=>i.name).join(", ")):""}). Change an item's status to <b>In stock</b> when it arrives.</div>
   <div class="toolbar"><button class="btn" onclick="copyText(shopLink(),'Shop link copied')">🔗 Copy shop link</button><a class="btn" href="${shopLink()}" target="_blank" style="text-decoration:none">🛍 Open shop</a></div>`;
   SHOP_FIELDS.forEach(([title,fields])=>{
@@ -652,6 +661,29 @@ function renderShop(){
 }
 function bugsText(){return "Pop Cart shop bug reports:\n"+(S.bugs||[]).filter(b=>b.status!=="Fixed").map(b=>`- ${b.id} (${b.created}): ${b.message}\n  page: ${b.page}\n  device: ${b.device}\n  details: ${b.details}`).join("\n");}
 async function fixBug(id){try{await api("updateBug",{id,status:"Fixed"});const b=S.bugs.find(x=>x.id===id);if(b)b.status="Fixed";await saveLocal();render();toast("Marked fixed");}catch(e){alert(e.message);}}
+function shopMode(){const s=S.shop||{};return s.mode||(String(s.open).toLowerCase()==="no"?"Closed":"Open");}
+function modeBox(m){const s=S.shop||{};
+  if(m==="Open")return `<div class="meta">🟢 Buyers can browse and order. If everything sells out, the shop shows “sold out — new drops soon” by itself.</div>`;
+  if(m==="Closed")return `<div class="form"><label class="full">Message buyers will see<textarea id="m_closed" placeholder="e.g. We're restocking! Back on Friday 💗">${esc(s.closedMessage||"")}</textarea></label></div>
+    <div class="meta" style="margin:6px 0">🌙 No browsing or ordering. Buyers see a sleepy bear, your message and a Follow button.</div>
+    <button class="btn primary" onclick="saveMode('Closed')">💾 Close the shop</button>`;
+  const v=s.openAt||"";const past=v&&new Date(v+":00+08:00")<=new Date();
+  return `<div class="form"><label>Opening date & time (PH time)<input id="m_openAt" type="datetime-local" value="${esc(v)}"></label>
+    <label>Show sneak peek of upcoming items?<select id="m_peek">${["yes","no"].map(o=>`<option ${String(s.sneakPeek||"yes")===o?"selected":""}>${o}</option>`).join("")}</select></label>
+    <label class="full">Coming-soon message<textarea id="m_soon" placeholder="e.g. Big Christmas drop! 🎄 Set your alarms ⏰">${esc(s.soonMessage||"")}</textarea></label></div>
+    <div class="meta" style="margin:6px 0">⏳ Buyers see a countdown and a sneak peek (items that are In stock, Ordered or In transit) but can't order yet. <b>The shop opens by itself at the time you set.</b>${past?` <span class="neg">That time has already passed, so the shop is open now.</span>`:""}</div>
+    <button class="btn primary" onclick="saveMode('Coming soon')">💾 Save coming soon</button>`;}
+function pickMode(m){if(m==="Open")return saveMode("Open");document.getElementById("modeBox").innerHTML=modeBox(m);
+  document.querySelectorAll("#view .kpi .chips .btn").forEach(b=>b.classList.toggle("primary",b.textContent.includes(m==="Closed"?"Closed":"Coming")));}
+async function saveMode(m){
+  S.shop=S.shop||{};
+  if(m==="Coming soon"){const v=val("m_openAt");if(!v&&!confirm("No opening time set — the shop will stay in Coming soon until you open it yourself. Continue?"))return;
+    S.shop.openAt=v;S.shop.sneakPeek=val("m_peek");S.shop.soonMessage=val("m_soon");}
+  if(m==="Closed")S.shop.closedMessage=val("m_closed");
+  S.shop.mode=m;S.shop.open=m==="Closed"?"no":"yes";
+  if(await saveNow()){toast(m==="Open"?"🟢 Shop is open!":m==="Closed"?"🌙 Shop closed":"⏳ Coming soon saved");}else alert("Couldn't save to Google Sheets — check your internet and try again.");
+  render();
+}
 async function saveShop(){S.shop=S.shop||{};document.querySelectorAll("#view [data-k]").forEach(el=>S.shop[el.dataset.k]=el.value.trim());await save();toast("Shop settings saved");}
 
 /* ===================== Google Sheets cloud sync ===================== */
