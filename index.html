@@ -481,7 +481,7 @@ dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close();});
 const ORDER_STATUSES=["New","Reserved","Confirmed","Paid","Shipped","Delivered","Cancelled"];
 let ORDER_FILTER="open";
 const SHOP_BASE="https://jmborcena2007-coder.github.io/inventory/shop.html";
-const BAKED_SHOP_ID="AKfycbx2JfrtKXhAr3fMPNGV-lf3u4RXuaKgO6xohSqpy9yNU_RUGrr5yYpXbGg6VqYORWa3";
+const BAKED_SHOP_ID="AKfycbziK3KkjK63Yn3SFjke-pxvEWkkwQpRe0v_EGClLH4G_LOPixQjquocwMu9K9mNhChq";
 function shopLink(){if(!CFG.url)return SHOP_BASE;const m=/\/macros\/s\/([^/]+)\/exec/.exec(CFG.url);return !m||m[1]===BAKED_SHOP_ID?SHOP_BASE:`${SHOP_BASE}?s=${m[1]}`;}
 function orderBadge(st){const m={New:"b-bad",Reserved:"b-warn",Confirmed:"b-warn",Paid:"b-info",Shipped:"b-info",Delivered:"b-good",Cancelled:"b-mute"};const ic={New:"🆕",Reserved:"🔖",Confirmed:"✓",Paid:"₱",Shipped:"📦",Delivered:"✓✓",Cancelled:"✕"};return `<span class="badge ${m[st]||'b-mute'}">${ic[st]||""} ${esc(st)}</span>`;}
 const NOT_ARRIVED=["Ordered","In transit","Subject to change"];

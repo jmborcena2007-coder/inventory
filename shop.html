@@ -223,7 +223,7 @@ footer{color:var(--ink2);text-align:center;font-size:13px;font-weight:700;paddin
 <div class="cartbar" id="cartbar"><div><span class="cart-ic">🧺</span><b id="cartCount"></b> <span class="muted" style="font-weight:800" id="cartTotal"></span></div><button class="btn primary" onclick="checkout()">Checkout ♡</button></div>
 
 <script>
-const BAKED_API = "https://script.google.com/macros/s/AKfycbx2JfrtKXhAr3fMPNGV-lf3u4RXuaKgO6xohSqpy9yNU_RUGrr5yYpXbGg6VqYORWa3/exec";
+const BAKED_API = "https://script.google.com/macros/s/AKfycbziK3KkjK63Yn3SFjke-pxvEWkkwQpRe0v_EGClLH4G_LOPixQjquocwMu9K9mNhChq/exec";
 const qs = new URLSearchParams(location.search);
 const API = qs.get("s") ? `https://script.google.com/macros/s/${qs.get("s")}/exec` : (BAKED_API.startsWith("https://") ? BAKED_API : "");
 const REGIONS = ["Metro Manila","Luzon","Visayas","Mindanao"];
