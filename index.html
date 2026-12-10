@@ -513,7 +513,7 @@ function orderCard(o){
   return `<div class="card" onclick="showOrder('${esc(o.id)}')"><div class="bd">
     <div class="row"><span class="name">${esc(o.name)}</span>${orderBadge(o.status)}</div>
     <div class="meta">${esc(o.id)} · ${fmtDT(o.created)}</div>
-    <div>${esc(o.itemsText)}</div>${o.status==="Reserved"?`<div class="meta">${resArrived(o)?"✅ Arrived — ready to confirm":"🚚 Still in transit"}</div>`:""}
+    <div>${esc(o.itemsText)}</div>${o.status==="Cancelled"&&/Cancelled by buyer/.test(o.adminNote||"")?`<div class="meta">❌ Cancelled by the buyer</div>`:""}${o.status==="Reserved"?`<div class="meta">${resArrived(o)?"✅ Arrived — ready to confirm":"🚚 Still in transit"}</div>`:""}
     <div class="row"><span class="meta">${o.delivery==="J&T"?"📦 J&T – "+esc(o.region):"🛵 Lalamove"} · ${esc(o.payment)}</span><b>${peso(o.total)}</b></div>
   </div></div>`;
 }
@@ -582,6 +582,7 @@ async function saveOrderEdits(id){
 }
 async function confirmOrder(id,silent){
   const o=S.orders.find(x=>x.id===id);
+  try{const r=await api("orderStatus",{id});if(r.status&&r.status!==o.status){alert(r.status==="Cancelled"&&/Cancelled by buyer/.test(r.adminNote||"")?`The buyer just cancelled ${id}, so it can't be confirmed.`:`This order changed to "${r.status}" on another device. Refreshing…`);dlg.close();await pull();return false;}}catch(e){if(!/Unknown action/.test(e.message||""))console.warn(e);}
   if(o.status==="Reserved"&&!resArrived(o)&&!confirm("This reservation's item hasn't arrived yet (not In stock). Confirm it as a sale anyway?"))return false;
   for(const x of o.items||[]){const it=S.items.find(i=>i.id===x.itemId);
     if(!it){alert(`Item "${x.name}" isn't in your inventory anymore.`);return;}
@@ -746,7 +747,7 @@ async function push(force=false){
 async function applyRemote(d){
   const oldItems=S.items||[];S.items=d.items||[];
   S.items.forEach(it=>{if(!("shopPhoto" in it)){const o=oldItems.find(x=>x.id===it.id);if(o){it.shopPhoto=o.shopPhoto||"";it.samples=o.samples||[];}}});
-  S.expenses=d.expenses||[];if(d.shop){S.shop=d.shop;if(S.shop.shopName==="Unbox Ka Na!"){S.shop.shopName="Pop Cart: Unbox na";S.shop.tagline="Cute plushies & blind boxes — sealed, authentic, and ready for a cozy new home 🧸";setTimeout(()=>save(),500);}}const seen=new Set((S.orders||[]).map(o=>o.id)),fresh=(d.orders||[]).filter(o=>!seen.has(o.id)&&["New","Reserved"].includes(o.status));S.orders=d.orders||[];S.bugs=d.bugs||[];if(seen.size&&fresh.length)setTimeout(()=>toast(fresh.length>1?`🛍 ${fresh.length} new orders/reservations!`:`${fresh[0].status==="Reserved"?"🔖 New reservation":"🛍 New order"} from ${fresh[0].name}`),300);S.version=d.version||"";S.pending=false;
+  S.expenses=d.expenses||[];if(d.shop){S.shop=d.shop;if(S.shop.shopName==="Unbox Ka Na!"){S.shop.shopName="Pop Cart: Unbox na";S.shop.tagline="Cute plushies & blind boxes — sealed, authentic, and ready for a cozy new home 🧸";setTimeout(()=>save(),500);}}const prevSt=Object.fromEntries((S.orders||[]).map(o=>[o.id,o.status])),byBuyer=(d.orders||[]).filter(o=>o.status==="Cancelled"&&["New","Reserved"].includes(prevSt[o.id])&&/Cancelled by buyer/.test(o.adminNote||""));if(byBuyer.length)setTimeout(()=>toast(`❌ ${byBuyer[0].name} cancelled ${byBuyer[0].id}${byBuyer.length>1?` (+${byBuyer.length-1} more)`:""}`),900);const seen=new Set((S.orders||[]).map(o=>o.id)),fresh=(d.orders||[]).filter(o=>!seen.has(o.id)&&["New","Reserved"].includes(o.status));S.orders=d.orders||[];S.bugs=d.bugs||[];if(seen.size&&fresh.length)setTimeout(()=>toast(fresh.length>1?`🛍 ${fresh.length} new orders/reservations!`:`${fresh[0].status==="Reserved"?"🔖 New reservation":"🛍 New order"} from ${fresh[0].name}`),300);S.version=d.version||"";S.pending=false;
   await saveLocal();render();setSync("☁︎ Synced","b-good");
 }
 async function pull(manual=false){

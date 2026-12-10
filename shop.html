@@ -155,6 +155,9 @@ footer{color:var(--ink2);text-align:center;font-size:13px;font-weight:700;paddin
 .loading{text-align:center;padding:60px;color:var(--ink2);font-weight:800}
 .loading svg{width:90px;display:block;margin:0 auto 8px;animation:bob 1.4s ease-in-out infinite}
 .hp{position:absolute;left:-9999px}
+.ostat{display:inline-block;font-weight:800;border-radius:999px;padding:3px 12px;font-size:13px;background:var(--pink-l);color:var(--pink-d)}
+.ostat.Cancelled{background:#eee;color:#888}.ostat.Reserved{background:var(--lav-l);color:#7a5fd0}.ostat.Delivered,.ostat.Shipped{background:var(--mint-l);color:#2f8a64}
+.myorder-link{display:inline-block;margin:10px 6px 0;background:#fff;border:2px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:800;color:var(--pink-d);cursor:pointer;font:inherit;font-weight:800}
 .sticker.transit{background:var(--lav);color:#fff}
 .rsv-tag{display:inline-block;background:var(--lav-l);color:#7a5fd0;font-weight:800;font-size:11.5px;border-radius:999px;padding:2px 9px;margin-top:3px}
 .rsv-head{background:var(--lav-l);border:2px dashed var(--lav);border-radius:20px;padding:10px 14px;font-weight:700;font-size:13.5px;margin:-4px 0 14px}
@@ -296,7 +299,7 @@ function renderFooter() {
   if (SHOP.tiktok) c.push(`<a target="_blank" href="${esc(link(SHOP.tiktok, "https://tiktok.com/@"))}">TikTok</a>`);
   $("footer").innerHTML = (c.length ? `<div class="contact-card"><h3>💌 Say hi!</h3><p>Questions about an order or a plushie? Message us anytime ♡</p><div class="contacts" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${c.join("")}</div></div>` : "") +
     `<div style="margin-top:22px">` +
-    `${SHOP.shipFrom ? `📍 Ships from ${esc(SHOP.shipFrom)}<br>` : ""}Made with 💗 by ${esc(SHOP.shopName || "Pop Cart: Unbox na")} · © ${new Date().getFullYear()}</div><button class="bug-link" onclick="reportBug()">🐞 Something not working? Report a problem</button>`;
+    `${SHOP.shipFrom ? `📍 Ships from ${esc(SHOP.shipFrom)}<br>` : ""}Made with 💗 by ${esc(SHOP.shopName || "Pop Cart: Unbox na")} · © ${new Date().getFullYear()}</div><button class="myorder-link" onclick="myOrder()">📦 My order · check or cancel</button><br><button class="bug-link" onclick="reportBug()">🐞 Something not working? Report a problem</button>`;
 }
 
 /* ---------- product list ---------- */
@@ -493,6 +496,7 @@ async function placeOrder() {
     const {website, note, payment, delivery, region, ...keep} = F; localStorage.setItem("shop-buyer", JSON.stringify(keep));
     const lines = cartLines();
     const orders = (r.orders || [{...r, status: "New"}]).map(o => ({...F, ...o, lines: o.items ? lines.filter(x => o.items.some(y => y.itemId === x.it.id)) : lines}));
+    try { const mine = JSON.parse(localStorage.getItem("shop-my-orders") || "[]"); orders.forEach(o => mine.unshift({id: o.id, phone: F.phone.trim()})); localStorage.setItem("shop-my-orders", JSON.stringify(mine.slice(0, 10))); } catch (e) {}
     CART = {}; localStorage.removeItem("shop-cart"); success(orders);
     api("catalog").then(c => setItems(c)).catch(() => {});
   } catch (err) { fail(err.message); b.disabled = false; b.textContent = label; }
@@ -517,8 +521,60 @@ function success(orders) {
     <p style="font-weight:800;margin:0">${orders.length > 1 ? `Your order numbers are<br>${orders.map(x => `<span class="ordno">${esc(x.id)}</span>`).join(" ")}` : `Your ${onlyR ? "reservation" : "order"} number is<br><span class="ordno">${esc(o.id)}</span>`}<br><span class="muted">Take a screenshot of this page 📸</span></p></div>
     ${orders.map(block).join("")}
     <div class="note">${next}</div>
+    <p class="muted" style="font-size:12.5px;text-align:center">Changed your mind? Tap <b>📦 My order</b> at the bottom of the shop to cancel before we confirm.</p>
     <p style="text-align:center;margin-top:18px"><button class="btn" onclick="renderList()">← Back to shop</button></p>`;
   heartRain();
+}
+/* ---------- my order: check status or cancel ---------- */
+const OSTAT = {New: "Waiting for confirmation ⏳", Reserved: "Reserved 🔖 · waiting for it to arrive", Confirmed: "Confirmed ✓", Paid: "Paid 💗", Shipped: "Shipped 📦", Delivered: "Delivered 🎉", Cancelled: "Cancelled"};
+function myOrder(prefill) {
+  PREV_VIEW = VIEW === "myorder" ? PREV_VIEW : VIEW; VIEW = "myorder"; updateCart(); clearInterval(CD_TIMER); window.scrollTo(0, 0);
+  let mine = []; try { mine = JSON.parse(localStorage.getItem("shop-my-orders") || "[]"); } catch (e) {}
+  const p = prefill || mine[0] || {};
+  $("main").innerHTML = `<p><button class="btn" onclick="backFromBug()">← Back to shop</button></p>
+  <section class="panel"><h2>📦 My order</h2>
+    <p style="margin:-4px 0 14px;color:var(--ink2);font-weight:700">Check your order, or cancel it before we confirm it ♡</p>
+    ${mine.length > 1 ? `<div class="chips2" style="margin-bottom:12px">${mine.map(m => `<span style="cursor:pointer" onclick="myOrder({id:'${esc(m.id)}',phone:'${esc(m.phone)}'})">${esc(m.id)}</span>`).join("")}</div>` : ""}
+    <div class="form">
+      <label>Order number *<input id="moId" value="${esc(p.id || "")}" placeholder="e.g. ORD-1210-AB12" autocapitalize="characters"></label>
+      <label>Contact number you used *<input id="moPhone" value="${esc(p.phone || F.phone || "")}" inputmode="tel" placeholder="09XX XXX XXXX"></label>
+    </div>
+    <div class="err" id="moErr" style="margin-top:12px"></div>
+    <button class="btn primary" id="moBtn" style="width:100%;margin-top:12px" onclick="lookupOrder()">Find my order ♡</button>
+  </section><div id="moResult"></div>`;
+  if (prefill) lookupOrder();
+}
+async function lookupOrder() {
+  const e = $("moErr"), b = $("moBtn"); e.style.display = "none";
+  const id = $("moId").value.trim(), phone = $("moPhone").value.trim();
+  if (!id || !phone) { e.textContent = "Please enter your order number and contact number."; e.style.display = "block"; return; }
+  b.disabled = true; b.textContent = "Looking…";
+  try { const r = await api("track", {id, phone}); showMyOrder(r.order, phone); }
+  catch (err) { e.textContent = err.message; e.style.display = "block"; $("moResult").innerHTML = ""; }
+  b.disabled = false; b.textContent = "Find my order ♡";
+}
+function showMyOrder(o, phone) {
+  $("moResult").innerHTML = `<section class="panel">
+    <div class="row"><span class="ordno" style="font-size:16px;padding:2px 10px;margin:0">${esc(o.id)}</span><span class="ostat ${esc(o.status)}">${esc(OSTAT[o.status] || o.status)}</span></div>
+    <table class="sum" style="margin-top:12px">${(o.items || []).map(x => `<tr><td>${esc(x.name)} × ${x.qty}</td><td>${peso(x.qty * x.price)}</td></tr>`).join("")}
+      <tr><td>Shipping</td><td>${o.delivery === "Lalamove" ? "Paid to the rider" : o.shippingFee ? peso(o.shippingFee) : "To be confirmed"}</td></tr>
+      <tr class="total"><td>Total</td><td>${peso(o.total)}</td></tr></table>
+    <p style="margin:12px 0 0"><b>Delivery:</b> ${o.delivery === "J&T" ? "J&T Express – " + esc(o.region) : "Lalamove"}<br><b>Payment:</b> ${esc(o.payment)}${o.status !== "Cancelled" ? `<br><b>Expected:</b> ${esc(o.eta)}` : ""}${o.tracking ? `<br><b>${o.delivery === "J&T" ? "J&T tracking no." : "Lalamove ref"}:</b> ${esc(o.tracking)}` : ""}</p>
+    ${o.canCancel ? `<div style="margin-top:16px;border-top:2px dashed var(--line);padding-top:14px">
+      <label>Why are you cancelling? (optional)<textarea id="moWhy" placeholder="e.g. ordered the wrong one"></textarea></label>
+      <button class="btn" id="moCancel" style="width:100%;margin-top:10px;border-color:var(--bad);color:var(--bad)" onclick="cancelMyOrder('${esc(o.id)}','${esc(phone)}')">Cancel this ${o.status === "Reserved" ? "reservation" : "order"}</button></div>`
+      : o.status === "Cancelled" ? `<div class="note" style="margin-top:14px">This ${o.id.startsWith("RSV") ? "reservation" : "order"} is cancelled. Hope to see you on the next drop! 💗</div>`
+      : `<div class="note" style="margin-top:14px">This order is already confirmed, so it can't be cancelled here. Need a change? Message us and we'll help 💗</div>`}
+  </section>`;
+}
+async function cancelMyOrder(id, phone) {
+  if (!confirm(`Cancel ${id}? Your items will go back to the shop for other buyers.`)) return;
+  const b = $("moCancel"); b.disabled = true; b.textContent = "Cancelling…";
+  try {
+    const r = await api("cancel", {id, phone, reason: ($("moWhy") || {}).value || ""});
+    showMyOrder(r.order, phone);
+    api("catalog").then(c => { setItems(c); Object.keys(CART).forEach(k => { const it = find(k); if (!it) delete CART[k]; else CART[k] = Math.min(CART[k], it.left); }); }).catch(() => {});
+  } catch (err) { b.disabled = false; b.textContent = "Cancel this order"; alert(err.message); }
 }
 /* ---------- report a problem ---------- */
 const ERRS = [];
@@ -540,7 +596,7 @@ function reportBug() {
     <p class="muted" style="font-size:12px;text-align:center;margin:10px 0 0">We'll also include your device type and the page you were on, to help fix it faster.</p>
   </section>`;
 }
-function backFromBug() { if (PREV_VIEW === "checkout" && STATE === "open") checkout(); else renderList(); }
+function backFromBug() { if (PREV_VIEW === "checkout" && STATE === "open") checkout(); else if (STATE === "closed") renderClosed(); else if (STATE === "soon") renderSoon(); else renderList(); }
 async function sendBug() {
   const msg = $("bugMsg").value.trim(), err = $("bugErr"); err.style.display = "none";
   if (msg.length < 5) { err.textContent = "Please tell us a little more about the problem."; err.style.display = "block"; return; }
