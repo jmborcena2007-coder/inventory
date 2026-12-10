@@ -746,7 +746,7 @@ async function push(force=false){
 async function applyRemote(d){
   const oldItems=S.items||[];S.items=d.items||[];
   S.items.forEach(it=>{if(!("shopPhoto" in it)){const o=oldItems.find(x=>x.id===it.id);if(o){it.shopPhoto=o.shopPhoto||"";it.samples=o.samples||[];}}});
-  S.expenses=d.expenses||[];if(d.shop){S.shop=d.shop;if(S.shop.shopName==="Unbox Ka Na!"){S.shop.shopName="Pop Cart: Unbox na";S.shop.tagline="Cute plushies & blind boxes — sealed, authentic, and ready for a cozy new home 🧸";setTimeout(()=>save(),500);}}S.orders=d.orders||[];S.bugs=d.bugs||[];S.version=d.version||"";S.pending=false;
+  S.expenses=d.expenses||[];if(d.shop){S.shop=d.shop;if(S.shop.shopName==="Unbox Ka Na!"){S.shop.shopName="Pop Cart: Unbox na";S.shop.tagline="Cute plushies & blind boxes — sealed, authentic, and ready for a cozy new home 🧸";setTimeout(()=>save(),500);}}const seen=new Set((S.orders||[]).map(o=>o.id)),fresh=(d.orders||[]).filter(o=>!seen.has(o.id)&&["New","Reserved"].includes(o.status));S.orders=d.orders||[];S.bugs=d.bugs||[];if(seen.size&&fresh.length)setTimeout(()=>toast(fresh.length>1?`🛍 ${fresh.length} new orders/reservations!`:`${fresh[0].status==="Reserved"?"🔖 New reservation":"🛍 New order"} from ${fresh[0].name}`),300);S.version=d.version||"";S.pending=false;
   await saveLocal();render();setSync("☁︎ Synced","b-good");
 }
 async function pull(manual=false){
@@ -780,7 +780,7 @@ window.addEventListener("online",()=>pull());
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&CFG.url&&!pushing)pull();});
 
 (async()=>{S=await load();S.expenses=S.expenses||[];S.orders=S.orders||[];render();if(CFG.url)pull();
-  setInterval(()=>{if(CFG.url&&document.visibilityState==="visible"&&!pushing&&!dlg.open&&["dash","orders"].includes(VIEW))pull();},90000);})();
+  setInterval(()=>{if(CFG.url&&document.visibilityState==="visible"&&!pushing&&!dlg.open)pull();},60000);})();
 </script>
 </body>
 </html>
