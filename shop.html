@@ -155,6 +155,10 @@ footer{color:var(--ink2);text-align:center;font-size:13px;font-weight:700;paddin
 .loading{text-align:center;padding:60px;color:var(--ink2);font-weight:800}
 .loading svg{width:90px;display:block;margin:0 auto 8px;animation:bob 1.4s ease-in-out infinite}
 .hp{position:absolute;left:-9999px}
+.sticker.transit{background:var(--lav);color:#fff}
+.rsv-tag{display:inline-block;background:var(--lav-l);color:#7a5fd0;font-weight:800;font-size:11.5px;border-radius:999px;padding:2px 9px;margin-top:3px}
+.rsv-head{background:var(--lav-l);border:2px dashed var(--lav);border-radius:20px;padding:10px 14px;font-weight:700;font-size:13.5px;margin:-4px 0 14px}
+.card.rsv .btn.primary{background:#a68bff;box-shadow:0 4px 0 #8a6cf0}
 .heart-rain{position:fixed;top:0;font-size:22px;z-index:20;pointer-events:none;animation:fall linear forwards}
 @media (max-width:560px){
   .form{grid-template-columns:1fr}
@@ -223,7 +227,7 @@ const BAKED_API = "https://script.google.com/macros/s/AKfycbx2JfrtKXhAr3fMPNGV-l
 const qs = new URLSearchParams(location.search);
 const API = qs.get("s") ? `https://script.google.com/macros/s/${qs.get("s")}/exec` : (BAKED_API.startsWith("https://") ? BAKED_API : "");
 const REGIONS = ["Metro Manila","Luzon","Visayas","Mindanao"];
-let SHOP = {}, ITEMS = [], CART = {}, VIEW = "list", STATE = "open", OPEN_AT = 0, PREVIEW = [], CLOCK_OFF = 0, CD_TIMER = null;
+let SHOP = {}, ITEMS = [], RESERVE = [], ALL = [], CART = {}, VIEW = "list", STATE = "open", OPEN_AT = 0, PREVIEW = [], CLOCK_OFF = 0, CD_TIMER = null;
 const PHOTO = {};
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const peso = n => "₱" + (+n || 0).toLocaleString("en-PH", {maximumFractionDigits: 2});
@@ -252,10 +256,10 @@ function heartRain(n = 24) { const e = ["💗","💖","🧸","🎀","✨","🐰"
 async function init() {
   if (!API) { $("main").innerHTML = `<div class="empty">This shop link is incomplete. Please ask the seller for the full link.</div>`; return; }
   try {
-    const r = await api("catalog"); SHOP = r.shop || {}; ITEMS = r.items || [];
+    const r = await api("catalog"); SHOP = r.shop || {}; setItems(r);
     STATE = r.state || (String(SHOP.open).toLowerCase() === "no" ? "closed" : "open"); OPEN_AT = +r.openAtMs || 0; PREVIEW = r.preview || []; CLOCK_OFF = r.now ? r.now - Date.now() : 0;
     try { CART = JSON.parse(localStorage.getItem("shop-cart") || "{}"); } catch (e) { CART = {}; }
-    Object.keys(CART).forEach(id => { const it = ITEMS.find(i => i.id === id); if (!it) delete CART[id]; else CART[id] = Math.min(CART[id], it.left); });
+    Object.keys(CART).forEach(id => { const it = find(id); if (!it) delete CART[id]; else CART[id] = Math.min(CART[id], it.left); });
     setBrand(SHOP.shopName || "Pop Cart: Unbox na"); document.title = SHOP.shopName || "Pop Cart: Unbox na";
     $("tagline").textContent = SHOP.tagline || "";
     if (SHOP.announcement) { $("announce").hidden = false; $("announce").textContent = SHOP.announcement; }
@@ -263,8 +267,21 @@ async function init() {
     if (STATE === "closed") return renderClosed();
     if (STATE === "soon") return renderSoon();
     const hm = /^#item-(.+)$/.exec(location.hash);
-    if (hm && ITEMS.some(i => i.id === decodeURIComponent(hm[1]))) openItem(decodeURIComponent(hm[1])); else renderList();
+    if (hm && find(decodeURIComponent(hm[1]))) openItem(decodeURIComponent(hm[1])); else renderList();
   } catch (e) { $("main").innerHTML = `<div class="empty">Couldn't load the shop right now. Please try again in a moment.<br><small>${esc(e.message)}</small></div>`; SHOP = SHOP || {}; renderFooter(); }
+}
+function setItems(r) {
+  ITEMS = (r.items || []).map(i => ({...i, reserve: false}));
+  RESERVE = (r.reserve || []).map(i => ({...i, reserve: true}));
+  ALL = [...ITEMS, ...RESERVE];
+}
+const find = id => ALL.find(i => i.id === id);
+function arrives(it) {   // "Arriving ~Dec 15" from the item's arrival date (PH time)
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(it.arrivalDate || "");
+  if (!m) return "On the way";
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 4));
+  if (d.getTime() + 20 * 3600e3 < Date.now() + CLOCK_OFF) return "Arriving soon";
+  return "Arriving ~" + d.toLocaleDateString("en-PH", {month: "short", day: "numeric", timeZone: "Asia/Manila"});
 }
 const BAKED_CONTACTS = {phone: "+63 955 160 2699", email: "popcartunboxna@gmail.com", messenger: "https://m.me/61597322965424", facebook: "https://www.facebook.com/61597322965424"};
 function renderFooter() {
@@ -289,19 +306,28 @@ function renderList() {
   VIEW = "list"; window.scrollTo(0, 0);
   if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   if (String(SHOP.open).toLowerCase() === "no") { $("main").innerHTML = `<div class="empty"><svg viewBox="0 0 120 120"><circle cx="28" cy="30" r="19" fill="#f4c7a1"/><circle cx="92" cy="30" r="19" fill="#f4c7a1"/><ellipse cx="60" cy="66" rx="50" ry="45" fill="#f9d8bb"/><ellipse cx="38" cy="78" rx="8" ry="5" fill="#ffadc8"/><ellipse cx="82" cy="78" rx="8" ry="5" fill="#ffadc8"/><path d="M37 62 q6 5 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M71 62 q6 5 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="76" rx="5" ry="3.6" fill="#5a4152"/><text x="96" y="20" font-size="16" fill="#c9b6ff" font-family="Fredoka">z z</text></svg> The plushies are napping 🌙<br>Shop is closed right now — check back soon!</div>`; updateCart(); return; }
-  if (!ITEMS.length) { $("main").innerHTML = `<div class="empty"><svg viewBox="0 0 120 120"><circle cx="28" cy="30" r="19" fill="#f4c7a1"/><circle cx="92" cy="30" r="19" fill="#f4c7a1"/><ellipse cx="60" cy="66" rx="50" ry="45" fill="#f9d8bb"/><ellipse cx="38" cy="78" rx="8" ry="5" fill="#ffadc8"/><ellipse cx="82" cy="78" rx="8" ry="5" fill="#ffadc8"/><path d="M37 62 q6 5 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M71 62 q6 5 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="76" rx="5" ry="3.6" fill="#5a4152"/><text x="96" y="20" font-size="16" fill="#c9b6ff" font-family="Fredoka">z z</text></svg> All the plushies found new homes! 💗<br>New drops coming soon ✨${fbButton()}</div>`; updateCart(); return; }
-  $("main").innerHTML = `<h2 class="sec-title">✿ Ready to adopt ✿</h2><p class="sec-sub">Fresh plushies & blind boxes, waiting for a cozy home</p><div class="grid">${ITEMS.map(it => `
-    <div class="card"><span class="sticker ${it.left <= 3 ? "" : "calm"}">${it.left <= 3 ? `Only ${it.left} left!` : `${it.left} left`}</span><div class="ph" onclick="openItem('${esc(it.id)}')">${img(it.photo)}</div><div class="bd">
+  if (!ITEMS.length && !RESERVE.length) { $("main").innerHTML = `<div class="empty"><svg viewBox="0 0 120 120"><circle cx="28" cy="30" r="19" fill="#f4c7a1"/><circle cx="92" cy="30" r="19" fill="#f4c7a1"/><ellipse cx="60" cy="66" rx="50" ry="45" fill="#f9d8bb"/><ellipse cx="38" cy="78" rx="8" ry="5" fill="#ffadc8"/><ellipse cx="82" cy="78" rx="8" ry="5" fill="#ffadc8"/><path d="M37 62 q6 5 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M71 62 q6 5 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="76" rx="5" ry="3.6" fill="#5a4152"/><text x="96" y="20" font-size="16" fill="#c9b6ff" font-family="Fredoka">z z</text></svg> All the plushies found new homes! 💗<br>New drops coming soon ✨${fbButton()}</div>`; updateCart(); return; }
+  const card = it => `
+    <div class="card${it.reserve ? " rsv" : ""}">${sticker(it)}<div class="ph" onclick="openItem('${esc(it.id)}')">${img(it.photo)}</div><div class="bd">
       <div class="name" onclick="openItem('${esc(it.id)}')">${esc(it.name)}</div>
       ${it.description ? `<div class="desc">${esc(it.description.split("\n")[0].slice(0, 70))}${it.description.length > 70 || it.description.includes("\n") ? "…" : ""}</div>` : it.category ? `<div class="desc">${esc(it.category)}</div>` : ""}
       <span class="more" onclick="openItem('${esc(it.id)}')">${(it.samples || []).length ? `📸 ${it.samples.length + 1}${innerWidth < 400 ? "" : " photos"} · ` : ""}${innerWidth < 400 ? "Details ›" : "See details ›"}</span>
       <div class="row" style="margin-top:auto"><span class="tag"><span class="price">${peso(it.price)}</span></span><span class="per">per box</span></div>
+      ${it.reserve ? `<span class="rsv-tag">🔖 Reserve · ${it.left} slot${it.left !== 1 ? "s" : ""}</span>` : ""}
       <div id="ctl-${esc(it.id)}">${ctl(it)}</div>
-    </div></div>`).join("")}</div>`;
+    </div></div>`;
+  $("main").innerHTML = (ITEMS.length ? `<h2 class="sec-title">✿ Ready to adopt ✿</h2><p class="sec-sub">Fresh plushies & blind boxes, waiting for a cozy home</p><div class="grid">${ITEMS.map(card).join("")}</div>`
+      : `<div class="empty" style="padding:24px 10px 6px">Everything in stock found a new home! 💗<br>But more cuties are on the way 👇</div>`) +
+    (RESERVE.length ? `<h2 class="sec-title" id="reserve">🚚 On the way — reserve yours!</h2><p class="sec-sub">These cuties are still in transit. Reserve now and we'll ship yours as soon as they arrive ✨</p>
+    ${SHOP.reserveNote ? `<div class="rsv-head">🔖 ${esc(SHOP.reserveNote)}</div>` : ""}<div class="grid">${RESERVE.map(card).join("")}</div>` : "");
   updateCart();
 }
 const SLEEPY_BEAR = `<svg viewBox="0 0 120 120"><circle cx="28" cy="30" r="19" fill="#f4c7a1"/><circle cx="92" cy="30" r="19" fill="#f4c7a1"/><ellipse cx="60" cy="66" rx="50" ry="45" fill="#f9d8bb"/><ellipse cx="38" cy="78" rx="8" ry="5" fill="#ffadc8"/><ellipse cx="82" cy="78" rx="8" ry="5" fill="#ffadc8"/><path d="M37 62 q6 5 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M71 62 q6 5 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="76" rx="5" ry="3.6" fill="#5a4152"/><text x="94" y="20" font-size="16" fill="#c9b6ff" font-family="Fredoka">z z</text></svg>`;
 const EXCITED_BEAR = `<svg viewBox="0 0 120 120"><circle cx="28" cy="30" r="19" fill="#f4c7a1"/><circle cx="92" cy="30" r="19" fill="#f4c7a1"/><circle cx="28" cy="30" r="10" fill="#ffb3cc"/><circle cx="92" cy="30" r="10" fill="#ffb3cc"/><ellipse cx="60" cy="66" rx="50" ry="45" fill="#f9d8bb"/><ellipse cx="38" cy="78" rx="8" ry="5" fill="#ffadc8"/><ellipse cx="82" cy="78" rx="8" ry="5" fill="#ffadc8"/><circle cx="43" cy="62" r="6" fill="#5a4152"/><circle cx="77" cy="62" r="6" fill="#5a4152"/><circle cx="45" cy="60" r="2" fill="#fff"/><circle cx="79" cy="60" r="2" fill="#fff"/><ellipse cx="60" cy="82" rx="9" ry="7" fill="#5a4152"/><ellipse cx="60" cy="85" rx="5" ry="3" fill="#ff8fbf"/><text x="96" y="22" font-size="18">✨</text></svg>`;
+function sticker(it) {
+  if (it.reserve) return `<span class="sticker transit">🚚 ${esc(arrives(it))}</span>`;
+  return `<span class="sticker ${it.left <= 3 ? "" : "calm"}">${it.left <= 3 ? `Only ${it.left} left!` : `${it.left} left`}</span>`;
+}
 function fbButton() { return SHOP.facebook ? `<p style="margin-top:16px"><a class="btn primary" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="${esc(/^https?:/.test(SHOP.facebook) ? SHOP.facebook : "https://facebook.com/" + SHOP.facebook)}">📘 Follow us for drop alerts</a></p>` : ""; }
 function renderClosed() {
   VIEW = "closed"; updateCart(); clearInterval(CD_TIMER);
@@ -332,7 +358,7 @@ function tick() {
 let GAL = {pics: [], i: 0};
 function openItem(id) {
   if (STATE !== "open") return;
-  const it = ITEMS.find(i => i.id === id);
+  const it = find(id);
   if (!it) { renderList(); return; }
   VIEW = "item"; window.scrollTo(0, 0);
   history.replaceState(null, "", location.pathname + location.search + "#item-" + id);
@@ -345,9 +371,10 @@ function openItem(id) {
     </div>
     <div class="info">
       <h2>${esc(it.name)}</h2>${it.category ? `<div class="cat">${esc(it.category)}</div>` : ""}
-      <div class="row" style="margin-top:12px"><span class="tag"><span class="price" style="font-size:26px">${peso(it.price)}</span></span><span class="sticker ${it.left <= 3 ? "" : "calm"}" style="position:static;transform:rotate(3deg)">${it.left <= 3 ? `Only ${it.left} left!` : `${it.left} left`}</span></div>
+      <div class="row" style="margin-top:12px"><span class="tag"><span class="price" style="font-size:26px">${peso(it.price)}</span></span>${sticker(it).replace('class="sticker', 'style="position:static;transform:rotate(3deg)" class="sticker')}</div>
       <div class="per" style="margin-top:4px">per box</div>
       ${it.description ? `<div class="desc-full">${esc(it.description)}</div>` : `<div class="desc-full muted">Sealed & authentic ✨</div>`}
+      ${it.reserve ? `<div class="rsv-head" style="margin:12px 0 0">🔖 <b>Reserve only</b> — this cutie is still on the way (${esc(arrives(it).toLowerCase())}). ${it.left} slot${it.left !== 1 ? "s" : ""} left. We'll ship yours as soon as it arrives.${SHOP.reserveNote ? "<br>" + esc(SHOP.reserveNote) : ""}</div>` : ""}
       <div class="chips2"><span>🛵 Lalamove same-day</span><span>📦 J&T nationwide</span><span>🎀 Sealed & authentic</span></div>
       <div id="ctl-${esc(it.id)}">${ctl(it)}</div>
       <button class="btn" style="width:100%;margin-top:10px" onclick="shareItem('${esc(it.id)}')">💌 Share this cutie</button>
@@ -363,7 +390,7 @@ function galGo(n, abs) {
   document.querySelectorAll(".thumbs button").forEach((b, i) => b.classList.toggle("on", i === GAL.i));
 }
 async function shareItem(id) {
-  const it = ITEMS.find(i => i.id === id); const url = location.href.split("#")[0] + "#item-" + id;
+  const it = find(id); const url = location.href.split("#")[0] + "#item-" + id;
   const text = `${it.name} – ${peso(it.price)} at ${SHOP.shopName || "Pop Cart: Unbox na"} 🧸`;
   try { if (navigator.share) { await navigator.share({title: it.name, text, url}); return; } } catch (e) { return; }
   try { await navigator.clipboard.writeText(url); alert("Link copied! 💗"); } catch (e) { prompt("Copy this link:", url); }
@@ -371,19 +398,19 @@ async function shareItem(id) {
 window.addEventListener("hashchange", () => { const m = /^#item-(.+)$/.exec(location.hash); if (m && VIEW !== "item") openItem(decodeURIComponent(m[1])); });
 function ctl(it) {
   const q = CART[it.id] || 0;
-  if (!q) return `<button class="btn primary" style="width:100%" onclick="setQty('${esc(it.id)}',1)">${innerWidth < 400 && VIEW === "list" ? "Add ♡" : "Add to cart ♡"}</button>`;
+  if (!q) return `<button class="btn primary" style="width:100%" onclick="setQty('${esc(it.id)}',1)">${it.reserve ? (innerWidth < 400 && VIEW === "list" ? "Reserve ♡" : "🔖 Reserve ♡") : innerWidth < 400 && VIEW === "list" ? "Add ♡" : "Add to cart ♡"}</button>`;
   return `<div class="row"><div class="stepper"><button onclick="setQty('${esc(it.id)}',${q - 1})">−</button><span>${q}</span><button onclick="setQty('${esc(it.id)}',${q + 1})" ${q >= it.left ? "disabled" : ""}>+</button></div>
     ${it.left > 1 && q < it.left ? `<button class="btn" style="padding:8px 10px;font-size:12.5px" onclick="setQty('${esc(it.id)}',${it.left})">All ${it.left}</button>` : ""}</div>`;
 }
 function setQty(id, q) {
-  const it = ITEMS.find(i => i.id === id); q = Math.max(0, Math.min(q, it.left));
+  const it = find(id); if (!it) return; q = Math.max(0, Math.min(q, it.left));
   if (q) CART[id] = q; else delete CART[id];
   localStorage.setItem("shop-cart", JSON.stringify(CART));
   const el = $("ctl-" + id); if (el) el.innerHTML = ctl(it);
   const cb = $("cartbar"); cb.classList.remove("wiggle"); void cb.offsetWidth; cb.classList.add("wiggle");
   updateCart(); if (VIEW === "checkout") renderCheckout();
 }
-function cartLines() { return Object.entries(CART).map(([id, qty]) => { const it = ITEMS.find(i => i.id === id); return it ? {it, qty} : null; }).filter(Boolean); }
+function cartLines() { return Object.entries(CART).map(([id, qty]) => { const it = find(id); return it ? {it, qty} : null; }).filter(Boolean); }
 function updateCart() {
   const L = cartLines(), n = L.reduce((a, x) => a + x.qty, 0), t = L.reduce((a, x) => a + x.qty * x.it.price, 0);
   $("cartbar").classList.toggle("show", n > 0 && (VIEW === "list" || VIEW === "item"));
@@ -411,14 +438,17 @@ function readF() { document.querySelectorAll("#main [data-f]").forEach(el => { i
 function renderCheckout() {
   const L = cartLines(); if (!L.length) return renderList();
   const sub = L.reduce((a, x) => a + x.qty * x.it.price, 0);
-  const fee = F.delivery === "J&T" && F.region ? (+SHOP["jntFee" + F.region.replace(/\s/g, "")] || 0) : 0;
+  const hasR = L.some(x => x.it.reserve), hasS = L.some(x => !x.it.reserve), split = hasR && hasS, onlyR = hasR && !hasS;
+  const fee = (F.delivery === "J&T" && F.region ? (+SHOP["jntFee" + F.region.replace(/\s/g, "")] || 0) : 0) * (split ? 2 : 1);
   const feeLabel = F.delivery === "Lalamove" ? "Paid to the rider" : F.delivery === "J&T" ? (F.region ? (fee ? peso(fee) : "To be confirmed") : "Choose region") : "—";
   if (!payOptions(F.delivery).some(p => p[0] === F.payment)) F.payment = "";
   $("main").innerHTML = `
   <p><button class="btn" onclick="readF();renderList()">← Back to shop</button></p>
   <section class="panel"><h2>🧺 Your basket</h2>
-    ${L.map(({it, qty}) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>${esc(it.name)}</b><div class="muted" style="font-size:13px">${peso(it.price)} × ${qty}</div></div>
+    ${L.map(({it, qty}) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>${esc(it.name)}</b><div class="muted" style="font-size:13px">${peso(it.price)} × ${qty}</div>${it.reserve ? `<span class="rsv-tag">🔖 Reservation · ships when it arrives (${esc(arrives(it).toLowerCase())})</span>` : ""}</div>
       <div class="stepper"><button onclick="readF();setQty('${esc(it.id)}',${qty - 1})">−</button><span>${qty}</span><button onclick="readF();setQty('${esc(it.id)}',${qty + 1})" ${qty >= it.left ? "disabled" : ""}>+</button></div></div>`).join("")}
+    ${split ? `<div class="rsv-head" style="margin:12px 0 0">📦 Your in-stock items ship now. Your 🔖 reserved items are a <b>separate order</b> that ships when they arrive${F.delivery === "J&T" ? " (so there are 2 J&T shipping fees)" : ""}.</div>` : onlyR ? `<div class="rsv-head" style="margin:12px 0 0">🔖 This is a <b>reservation</b>. Your cuties are still on the way, and we'll ship them as soon as they arrive.</div>` : ""}
+    ${hasR && SHOP.reserveNote ? `<div class="note" style="margin-top:10px">🔖 ${esc(SHOP.reserveNote)}</div>` : ""}
   </section>
   <section class="panel"><h2>🎀 Your details</h2><div class="form">
     <label class="full">Full name *<input data-f="name" value="${esc(F.name)}" autocomplete="name"></label>
@@ -434,18 +464,18 @@ function renderCheckout() {
       <span>📦 J&T Express — nationwide<small>Pay before shipping. We'll send you the J&T waybill as proof of shipment.</small></span></label>
   </div>
   ${F.delivery === "J&T" ? `<div style="margin-top:12px"><label>Region *<select data-f="region" onchange="readF();renderCheckout()"><option value="">Choose…</option>${REGIONS.map(r => `<option ${F.region === r ? "selected" : ""}>${r}</option>`).join("")}</select></label></div>` : ""}
-  ${F.delivery ? `<div class="note" style="margin-top:12px">🗓 <b>Expected delivery:</b> ${esc(F.delivery === "J&T" && !F.region ? "choose your region" : etaText(F.delivery, F.region))}</div>` : ""}
+  ${F.delivery ? `<div class="note" style="margin-top:12px">🗓 <b>Expected delivery:</b> ${esc(F.delivery === "J&T" && !F.region ? "choose your region" : (onlyR ? "After it arrives, then " : split ? "In-stock items: " : "") + etaText(F.delivery, F.region))}${split ? "<br>🔖 Reserved items: after they arrive" : ""}</div>` : ""}
   ${F.delivery ? `<div style="margin-top:12px"><label>Complete address *<textarea data-f="address" autocomplete="street-address" placeholder="House no., street, barangay, city, province, landmark">${esc(F.address)}</textarea></label></div>` : ""}
   </section>
   ${F.delivery ? `<section class="panel"><h2>💗 Payment</h2><div class="opts">
     ${payOptions(F.delivery).map(([v, s]) => `<label class="opt ${F.payment === v ? "on" : ""}"><input type="radio" name="pay" data-f="payment" value="${esc(v)}" ${F.payment === v ? "checked" : ""} onchange="readF();renderCheckout()"><span>${esc(v)}<small>${esc(s)}</small></span></label>`).join("")}
   </div></section>` : ""}
   <section class="panel"><label>Note to seller<textarea data-f="note" placeholder="optional">${esc(F.note)}</textarea></label>
-    <table class="sum" style="margin-top:12px"><tr><td>Subtotal</td><td>${peso(sub)}</td></tr><tr><td>Shipping</td><td>${feeLabel}</td></tr>
+    <table class="sum" style="margin-top:12px"><tr><td>Subtotal</td><td>${peso(sub)}</td></tr><tr><td>Shipping${split && F.delivery === "J&T" && fee ? " (2 shipments)" : ""}</td><td>${feeLabel}</td></tr>
       <tr class="total"><td>Total</td><td>${peso(sub + fee)}${F.delivery === "J&T" && F.region && !fee ? " + shipping" : F.delivery === "Lalamove" ? " + Lalamove fee" : ""}</td></tr></table>
     <div class="err" id="err" style="margin-top:12px"></div>
-    <button class="btn primary" id="placeBtn" style="width:100%;margin-top:12px;padding:14px" onclick="placeOrder()">Place my order ♡</button>
-    <p class="muted" style="font-size:12.5px;text-align:center;margin-bottom:0">We'll contact you to confirm your order${F.delivery === "J&T" ? " and send payment details" : ""}.</p>
+    <button class="btn primary" id="placeBtn" style="width:100%;margin-top:12px;padding:14px" onclick="placeOrder()">${onlyR ? "Reserve now ♡" : split ? "Place order & reserve ♡" : "Place my order ♡"}</button>
+    <p class="muted" style="font-size:12.5px;text-align:center;margin-bottom:0">We'll contact you to confirm your ${onlyR ? "reservation" : "order"}${F.delivery === "J&T" ? " and send payment details" : ""}.</p>
   </section>`;
 }
 async function placeOrder() {
@@ -457,17 +487,19 @@ async function placeOrder() {
   if (F.delivery === "J&T" && !F.region) return fail("Please choose your region.");
   if (!F.address.trim()) return fail("Please enter your complete address.");
   if (!F.payment) return fail("Please choose a payment option.");
-  const b = $("placeBtn"); b.disabled = true; b.textContent = "Placing order…";
+  const b = $("placeBtn"), label = b.textContent; b.disabled = true; b.textContent = "Sending…";
   try {
     const r = await api("order", {order: {...F, items: cartLines().map(x => ({itemId: x.it.id, qty: x.qty}))}});
     const {website, note, payment, delivery, region, ...keep} = F; localStorage.setItem("shop-buyer", JSON.stringify(keep));
-    const placed = {...F, ...r, lines: cartLines()};
-    CART = {}; localStorage.removeItem("shop-cart"); success(placed);
-    api("catalog").then(c => { ITEMS = c.items || []; }).catch(() => {});
-  } catch (err) { fail(err.message); b.disabled = false; b.textContent = "Place my order ♡"; }
+    const lines = cartLines();
+    const orders = (r.orders || [{...r, status: "New"}]).map(o => ({...F, ...o, lines: o.items ? lines.filter(x => o.items.some(y => y.itemId === x.it.id)) : lines}));
+    CART = {}; localStorage.removeItem("shop-cart"); success(orders);
+    api("catalog").then(c => setItems(c)).catch(() => {});
+  } catch (err) { fail(err.message); b.disabled = false; b.textContent = label; }
 }
-function success(o) {
+function success(orders) {
   VIEW = "done"; updateCart(); window.scrollTo(0, 0);
+  const o = orders[0], R = orders.find(x => x.status === "Reserved"), onlyR = orders.length === 1 && R;
   const payBefore = /pay before/i.test(o.payment);
   const acct = [];
   if (/gcash/i.test(o.payment) && SHOP.gcashNumber) acct.push(`<b>GCash:</b> ${esc(SHOP.gcashNumber)}${SHOP.gcashName ? " – " + esc(SHOP.gcashName) : ""}`);
@@ -475,13 +507,15 @@ function success(o) {
   let next;
   if (o.delivery === "J&T") next = `We'll message you to confirm${o.shippingFee ? "" : " the shipping fee"}. Please <b>pay before shipping</b>${acct.length ? ` to:<br>${acct.join("<br>")}<br>and send us the screenshot` : " — we'll send the payment details"}. Once paid, we ship via J&T and send you the <b>waybill as proof of shipment</b>.`;
   else if (payBefore) next = `We'll message you to confirm. Please pay${acct.length ? ` to:<br>${acct.join("<br>")}<br>and send us the screenshot` : " — we'll send the payment details"}. Then we book your Lalamove — <b>same day</b>, the rider will message you.`;
-  else next = `We'll message you to confirm, then book your Lalamove — <b>same day</b>, no exact time. Please prepare <b>${peso(o.total)}</b> (${esc(o.payment)}) plus the Lalamove fee for the rider.${acct.length ? "<br>" + acct.join("<br>") : ""}`;
-  $("main").innerHTML = `<div class="success"><svg viewBox="0 0 120 120"><circle cx="28" cy="30" r="19" fill="#f4c7a1"/><circle cx="92" cy="30" r="19" fill="#f4c7a1"/><circle cx="28" cy="30" r="10" fill="#ffb3cc"/><circle cx="92" cy="30" r="10" fill="#ffb3cc"/><ellipse cx="60" cy="62" rx="50" ry="44" fill="#f9d8bb"/><ellipse cx="38" cy="72" rx="8" ry="5" fill="#ffadc8"/><ellipse cx="82" cy="72" rx="8" ry="5" fill="#ffadc8"/><path d="M37 58 q6 -6 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M71 58 q6 -6 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M52 74 Q60 82 68 74" stroke="#5a4152" stroke-width="2.6" fill="#ff8fbf" stroke-linecap="round"/><path d="M60 118 C 30 98 34 80 48 82 C 54 83 58 88 60 92 C 62 88 66 83 72 82 C 86 80 90 98 60 118Z" fill="#ff8fbf" stroke="#fff" stroke-width="3"/></svg><h2>Yay! Order placed!</h2>
-    <p style="font-weight:800;margin:0">Your order number is<br><span class="ordno">${esc(o.id)}</span><br><span class="muted">Take a screenshot of this page 📸</span></p></div>
-    <section class="panel"><table class="sum">${o.lines.map(x => `<tr><td>${esc(x.it.name)} × ${x.qty}</td><td>${peso(x.qty * x.it.price)}</td></tr>`).join("")}
-      <tr><td>Shipping</td><td>${o.delivery === "Lalamove" ? "Paid to the rider" : o.shippingFee ? peso(o.shippingFee) : "To be confirmed"}</td></tr>
-      <tr class="total"><td>Total</td><td>${peso(o.total)}</td></tr></table>
-      <p style="margin:12px 0 0"><b>Delivery:</b> ${o.delivery === "J&T" ? "J&T Express – " + esc(o.region) : "Lalamove"}<br><b>Expected:</b> ${esc(o.eta)}<br><b>Payment:</b> ${esc(o.payment)}</p></section>
+  else next = `We'll message you to confirm, then book your Lalamove — <b>same day</b>, no exact time. Please prepare <b>${peso(onlyR ? o.total : orders.reduce((a, x) => a + x.total, 0))}</b> (${esc(o.payment)}) plus the Lalamove fee for the rider${R ? " when your order arrives" : ""}.${acct.length ? "<br>" + acct.join("<br>") : ""}`;
+  if (R) next = `🔖 <b>About your reservation:</b> your reserved cuties are still on the way. We'll message you as soon as they arrive, then ship them${o.delivery === "J&T" ? " once paid" : ""}.${SHOP.reserveNote ? "<br>" + esc(SHOP.reserveNote) : ""}<br><br>` + next;
+  const block = x => `<section class="panel">${orders.length > 1 ? `<h2 style="margin-top:0">${x.status === "Reserved" ? "🔖 Reservation" : "📦 Order"} <span class="ordno" style="font-size:16px;padding:2px 10px">${esc(x.id)}</span></h2>` : ""}<table class="sum">${x.lines.map(y => `<tr><td>${esc(y.it.name)} × ${y.qty}</td><td>${peso(y.qty * y.it.price)}</td></tr>`).join("")}
+      <tr><td>Shipping</td><td>${x.delivery === "Lalamove" ? "Paid to the rider" : x.shippingFee ? peso(x.shippingFee) : "To be confirmed"}</td></tr>
+      <tr class="total"><td>Total</td><td>${peso(x.total)}</td></tr></table>
+      <p style="margin:12px 0 0"><b>Delivery:</b> ${x.delivery === "J&T" ? "J&T Express – " + esc(x.region) : "Lalamove"}<br><b>Expected:</b> ${esc(x.eta)}<br><b>Payment:</b> ${esc(x.payment)}</p></section>`;
+  $("main").innerHTML = `<div class="success"><svg viewBox="0 0 120 120"><circle cx="28" cy="30" r="19" fill="#f4c7a1"/><circle cx="92" cy="30" r="19" fill="#f4c7a1"/><circle cx="28" cy="30" r="10" fill="#ffb3cc"/><circle cx="92" cy="30" r="10" fill="#ffb3cc"/><ellipse cx="60" cy="62" rx="50" ry="44" fill="#f9d8bb"/><ellipse cx="38" cy="72" rx="8" ry="5" fill="#ffadc8"/><ellipse cx="82" cy="72" rx="8" ry="5" fill="#ffadc8"/><path d="M37 58 q6 -6 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M71 58 q6 -6 12 0" stroke="#5a4152" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M52 74 Q60 82 68 74" stroke="#5a4152" stroke-width="2.6" fill="#ff8fbf" stroke-linecap="round"/><path d="M60 118 C 30 98 34 80 48 82 C 54 83 58 88 60 92 C 62 88 66 83 72 82 C 86 80 90 98 60 118Z" fill="#ff8fbf" stroke="#fff" stroke-width="3"/></svg><h2>${onlyR ? "Yay! Reserved!" : R ? "Yay! Order placed & reserved!" : "Yay! Order placed!"}</h2>
+    <p style="font-weight:800;margin:0">${orders.length > 1 ? `Your order numbers are<br>${orders.map(x => `<span class="ordno">${esc(x.id)}</span>`).join(" ")}` : `Your ${onlyR ? "reservation" : "order"} number is<br><span class="ordno">${esc(o.id)}</span>`}<br><span class="muted">Take a screenshot of this page 📸</span></p></div>
+    ${orders.map(block).join("")}
     <div class="note">${next}</div>
     <p style="text-align:center;margin-top:18px"><button class="btn" onclick="renderList()">← Back to shop</button></p>`;
   heartRain();

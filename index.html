@@ -196,9 +196,9 @@ function renderDash(){
   const exp=(S.expenses||[]).reduce((a,e)=>a+(+e.amount||0),0);
   const owing=buyerLedger().filter(b=>b.owed>0);
   const waiting=S.items.filter(i=>["Ordered","In transit","Subject to change"].includes(i.status));
-  const newO=(S.orders||[]).filter(o=>o.status==="New").length;
+  const newO=(S.orders||[]).filter(o=>o.status==="New").length;const rsv=(S.orders||[]).filter(o=>o.status==="Reserved"),rsvReady=rsv.filter(resArrived).length;
   const sm=CFG.url&&S.shop?shopMode():"";
-  let h=(sm?`<div style="margin-bottom:10px;cursor:pointer" onclick="go('shop')"><span class="badge ${sm==="Open"?"b-good":sm==="Closed"?"b-mute":"b-warn"}">Shop: ${sm==="Open"?"🟢 Open":sm==="Closed"?"🌙 Closed":"⏳ Coming soon"+(S.shop.openAt?" · opens "+new Date(S.shop.openAt+":00+08:00").toLocaleString("en-PH",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"")}</span></div>`:"")+(newO?`<div class="note" style="margin-bottom:12px;cursor:pointer" onclick="go('orders')">🛍 <b>${newO} new shop order${newO>1?"s":""}</b> waiting — tap to review</div>`:"")+`<div class="kpis">
+  let h=(sm?`<div style="margin-bottom:10px;cursor:pointer" onclick="go('shop')"><span class="badge ${sm==="Open"?"b-good":sm==="Closed"?"b-mute":"b-warn"}">Shop: ${sm==="Open"?"🟢 Open":sm==="Closed"?"🌙 Closed":"⏳ Coming soon"+(S.shop.openAt?" · opens "+new Date(S.shop.openAt+":00+08:00").toLocaleString("en-PH",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"")}</span></div>`:"")+(newO?`<div class="note" style="margin-bottom:12px;cursor:pointer" onclick="go('orders')">🛍 <b>${newO} new shop order${newO>1?"s":""}</b> waiting — tap to review</div>`:"")+(rsv.length?`<div class="note" style="margin-bottom:12px;cursor:pointer" onclick="ORDER_FILTER='Reserved';go('orders')">🔖 <b>${rsv.length} reservation${rsv.length>1?"s":""}</b> for in-transit items${rsvReady?` — <b>${rsvReady} ready to confirm</b> (item arrived)`:""}</div>`:"")+`<div class="kpis">
     ${kpi("Puhunan (capital)",peso(t.cost),`${t.items} items`)}
     ${kpi("Collected",peso(t.collected),"cash received")}
     ${kpi("Utang (to collect)",peso(t.owed),`${owing.length} buyer${owing.length!==1?"s":""}`)}
@@ -335,7 +335,8 @@ function showItem(id){
     ${[["Supplier",it.supplier],["Ordered",it.orderDate],["Arrival",it.arrivalDate],["Item cost",it.cost!==undefined?peso(it.cost):""],["Shipping/fees",+it.shipping?peso(it.shipping):""]].filter(x=>x[1]).map(([k,v])=>`<div class="meta"><b>${k}:</b> ${esc(v)}</div>`).join("")}
     ${it.notes?`<div class="note" style="margin-top:10px;white-space:pre-wrap">${esc(it.notes)}</div>`:""}
     ${(it.shopPhoto||(it.samples||[]).length||it.description)?`<h2>🛍 Shop listing</h2><div style="display:flex;gap:8px;flex-wrap:wrap">${[it.shopPhoto,...(it.samples||[])].filter(Boolean).map(s=>`<div style="width:70px;height:70px;border-radius:10px;overflow:hidden;background:var(--soft)">${imgTag(s,'style="width:100%;height:100%;object-fit:cover"')}</div>`).join("")}</div>${it.description?`<div class="note" style="margin-top:8px;white-space:pre-wrap">${esc(it.description)}</div>`:""}`:""}
-    ${it.status==="In stock"&&calc(it).left>0?`<p><a class="btn sm" target="_blank" href="${SHOP_BASE}#item-${esc(it.id)}">👀 View in shop</a></p>`:""}
+    ${resHeld(it.id)?`<div class="note" style="margin:8px 0;cursor:pointer" onclick="ORDER_FILTER='Reserved';dlg.close();go('orders')">🔖 <b>${resHeld(it.id)} box${resHeld(it.id)>1?"es":""} reserved</b> by shop buyers (not yet confirmed) — keep them aside. Tap to see.</div>`:""}
+    ${["In stock","In transit"].includes(it.status)&&calc(it).left>0?`<p><a class="btn sm" target="_blank" href="${SHOP_BASE}#item-${esc(it.id)}">👀 View in shop</a></p>`:""}
     <h2>Sales (${(it.sales||[]).length})</h2>
     ${(it.sales||[]).length?`<div class="tablewrap"><table><tr><th>Buyer</th><th class="n">Qty</th><th class="n">Amount</th><th class="n">Paid</th><th>Method</th></tr>${it.sales.map(s=>`<tr><td>${esc(s.buyer)}${s.personal?' <span class="badge b-warn">personal</span>':""}${s.note?`<div class="meta">${esc(s.note)}</div>`:""}</td><td class="n">${s.qty}</td><td class="n">${peso(s.amount)}</td><td class="n ${(+s.paid||0)<(+s.amount||0)&&!s.personal?'neg':''}">${peso(s.paid)}</td><td class="meta">${esc(s.method||"")}</td></tr>`).join("")}</table></div>`:`<div class="muted">No sales yet.</div>`}
   </div>
@@ -477,13 +478,17 @@ function toast(m){const t=document.getElementById("toast");t.textContent=m;t.cla
 dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close();});
 
 /* ===================== Orders (from the shop) ===================== */
-const ORDER_STATUSES=["New","Confirmed","Paid","Shipped","Delivered","Cancelled"];
+const ORDER_STATUSES=["New","Reserved","Confirmed","Paid","Shipped","Delivered","Cancelled"];
 let ORDER_FILTER="open";
 const SHOP_BASE="https://jmborcena2007-coder.github.io/inventory/shop.html";
 const BAKED_SHOP_ID="AKfycbx2JfrtKXhAr3fMPNGV-lf3u4RXuaKgO6xohSqpy9yNU_RUGrr5yYpXbGg6VqYORWa3";
 function shopLink(){if(!CFG.url)return SHOP_BASE;const m=/\/macros\/s\/([^/]+)\/exec/.exec(CFG.url);return !m||m[1]===BAKED_SHOP_ID?SHOP_BASE:`${SHOP_BASE}?s=${m[1]}`;}
-function orderBadge(st){const m={New:"b-bad",Confirmed:"b-warn",Paid:"b-info",Shipped:"b-info",Delivered:"b-good",Cancelled:"b-mute"};const ic={New:"🆕",Confirmed:"✓",Paid:"₱",Shipped:"📦",Delivered:"✓✓",Cancelled:"✕"};return `<span class="badge ${m[st]||'b-mute'}">${ic[st]||""} ${esc(st)}</span>`;}
-function updateOrderCount(){const n=(S.orders||[]).filter(o=>o.status==="New").length;const b=document.querySelector('#nav [data-v="orders"]');if(b)b.textContent=n?`Orders (${n})`:"Orders";}
+function orderBadge(st){const m={New:"b-bad",Reserved:"b-warn",Confirmed:"b-warn",Paid:"b-info",Shipped:"b-info",Delivered:"b-good",Cancelled:"b-mute"};const ic={New:"🆕",Reserved:"🔖",Confirmed:"✓",Paid:"₱",Shipped:"📦",Delivered:"✓✓",Cancelled:"✕"};return `<span class="badge ${m[st]||'b-mute'}">${ic[st]||""} ${esc(st)}</span>`;}
+const NOT_ARRIVED=["Ordered","In transit","Subject to change"];
+function resArrived(o){return (o.items||[]).every(x=>{const it=S.items.find(i=>i.id===x.itemId);return !it||!NOT_ARRIVED.includes(it.status);});}
+function resHeld(id){return (S.orders||[]).filter(o=>o.status==="Reserved").reduce((a,o)=>a+(o.items||[]).filter(x=>x.itemId===id).reduce((b,x)=>b+(+x.qty||0),0),0);}
+function needsAction(o){return o.status==="New"||(o.status==="Reserved"&&resArrived(o));}
+function updateOrderCount(){const n=(S.orders||[]).filter(needsAction).length;const b=document.querySelector('#nav [data-v="orders"]');if(b)b.textContent=n?`Orders (${n})`:"Orders";}
 const isPayBefore=o=>/pay before/i.test(o.payment||"");
 const payMethod=o=>/gcash/i.test(o.payment)?"GCash":/maribank/i.test(o.payment)?"MariBank":"Cash";
 function fmtDT(s){if(!s)return "";const d=new Date(s);return isNaN(d)?s:d.toLocaleString("en-PH",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});}
@@ -508,7 +513,7 @@ function orderCard(o){
   return `<div class="card" onclick="showOrder('${esc(o.id)}')"><div class="bd">
     <div class="row"><span class="name">${esc(o.name)}</span>${orderBadge(o.status)}</div>
     <div class="meta">${esc(o.id)} · ${fmtDT(o.created)}</div>
-    <div>${esc(o.itemsText)}</div>
+    <div>${esc(o.itemsText)}</div>${o.status==="Reserved"?`<div class="meta">${resArrived(o)?"✅ Arrived — ready to confirm":"🚚 Still in transit"}</div>`:""}
     <div class="row"><span class="meta">${o.delivery==="J&T"?"📦 J&T – "+esc(o.region):"🛵 Lalamove"} · ${esc(o.payment)}</span><b>${peso(o.total)}</b></div>
   </div></div>`;
 }
@@ -523,12 +528,14 @@ function showOrder(id){
   const o=(S.orders||[]).find(x=>x.id===id);if(!o)return;
   const step=[];
   if(o.status==="New")step.push(`<button class="btn primary" onclick="confirmOrder('${o.id}')">✓ Confirm order</button>`);
+  if(o.status==="Reserved")step.push(`<button class="btn ${resArrived(o)?"primary":""}" onclick="confirmOrder('${o.id}')">✓ Confirm reservation</button>`);
   if(["Confirmed"].includes(o.status))step.push(`<button class="btn primary" onclick="setOrderStatus('${o.id}','Paid')">₱ Mark paid</button>`);
   if(["Confirmed","Paid"].includes(o.status))step.push(`<button class="btn ${o.status==="Paid"?"primary":""}" onclick="setOrderStatus('${o.id}','Shipped')">📦 Mark shipped</button>`);
   if(o.status==="Shipped")step.push(`<button class="btn primary" onclick="setOrderStatus('${o.id}','Delivered')">✓✓ Delivered</button>`);
   dlg.innerHTML=`<div class="dlg-h"><h3>${esc(o.id)}</h3><button class="btn sm" onclick="dlg.close()">✕</button></div>
   <div class="dlg-b">
     <div class="chips" style="margin-bottom:10px">${orderBadge(o.status)}<span class="badge b-mute">${o.delivery==="J&T"?"📦 J&T – "+esc(o.region):"🛵 Lalamove"}</span><span class="badge b-mute">${esc(o.payment)}</span></div>
+    ${o.status==="Reserved"?`<div class="note" style="margin-bottom:10px">🔖 <b>Reservation for in-transit items.</b> The boxes are held for this buyer. ${resArrived(o)?"✅ <b>The item has arrived</b> — tap <b>Confirm reservation</b> to turn it into a sale, then send the confirmation + payment message.":`🚚 Still in transit (${esc((o.items||[]).map(x=>{const it=S.items.find(i=>i.id===x.itemId);return x.name+": "+(it?it.status+(it.arrivalDate?", arriving "+it.arrivalDate:""):"not in inventory");}).join(" · "))}). When it arrives, set the item to <b>In stock</b> and confirm here.`}</div>`:""}
     <div class="name">${esc(o.name)}</div>
     <div class="meta">${esc(o.phone)}${o.email?" · "+esc(o.email):""}${o.messenger?" · Messenger: "+esc(o.messenger):""}</div>
     <div style="margin:8px 0" class="chips">${contactLinks(o)}</div>
@@ -549,7 +556,7 @@ function showOrder(id){
       <div style="display:flex;align-items:flex-end"><button class="btn" style="width:100%" onclick="saveOrderEdits('${o.id}')">💾 Save changes</button></div>
     </div>
     <h2>Message the buyer</h2>
-    <div class="chips"><button class="btn sm" onclick="copyText(orderMsg('${o.id}','confirm'),'Confirmation message copied')">📋 Confirmation + payment</button>
+    <div class="chips">${o.status==="Reserved"?`<button class="btn sm" onclick="copyText(orderMsg('${o.id}','reserved'),'Reservation message copied')">📋 Reservation received</button><button class="btn sm" onclick="copyText(orderMsg('${o.id}','arrived'),'Arrival message copied')">📋 It arrived!</button>`:""}<button class="btn sm" onclick="copyText(orderMsg('${o.id}','confirm'),'Confirmation message copied')">📋 Confirmation + payment</button>
       <button class="btn sm" onclick="copyText(orderMsg('${o.id}','shipped'),'Shipping message copied')">📋 Shipped / proof</button>
       <button class="btn sm" onclick="copyText(orderMsg('${o.id}','thanks'),'Thank-you message copied')">📋 Thank you</button></div>
     <p class="muted" style="font-size:12.5px">Copy, then paste in Messenger or SMS. For J&T, attach the waybill photo as proof of shipment.</p>
@@ -570,18 +577,19 @@ async function saveOrderEdits(id){
   if(fee){o.shippingFee=+fee.value||0;o.total=(o.items||[]).reduce((a,x)=>a+x.qty*x.price,0)+o.shippingFee;}
   o.tracking=document.getElementById("o_track").value.trim();o.adminNote=document.getElementById("o_note").value.trim();
   const st=document.getElementById("o_status").value;
-  if(st!==o.status){if(st==="Cancelled")return cancelOrder(id);if(o.status==="New"&&st!=="New"){if(!await confirmOrder(id,true))return;o.status=st;}else return setOrderStatus(id,st);}
+  if(st!==o.status){if(st==="Cancelled")return cancelOrder(id);if(["New","Reserved"].includes(o.status)&&!["New","Reserved"].includes(st)){if(!await confirmOrder(id,true))return;o.status=st;}else return setOrderStatus(id,st);}
   await syncOrder(o,"Order saved");
 }
 async function confirmOrder(id,silent){
   const o=S.orders.find(x=>x.id===id);
+  if(o.status==="Reserved"&&!resArrived(o)&&!confirm("This reservation's item hasn't arrived yet (not In stock). Confirm it as a sale anyway?"))return false;
   for(const x of o.items||[]){const it=S.items.find(i=>i.id===x.itemId);
     if(!it){alert(`Item "${x.name}" isn't in your inventory anymore.`);return;}
     const left=calc(it).left;if(x.qty>left&&!confirm(`${it.name} only has ${left} box(es) left but this order wants ${x.qty}. Confirm anyway?`))return;}
   (o.items||[]).forEach(x=>{const it=S.items.find(i=>i.id===x.itemId);it.sales=it.sales||[];
     if(!it.sales.some(s=>s.orderId===o.id))it.sales.push({id:uid(),buyer:o.name,qty:x.qty,amount:x.qty*x.price,paid:0,method:payMethod(o),personal:false,date:today(),note:`Shop order ${o.id} · ${o.delivery}`,orderId:o.id});
     if(it.status==="In stock"&&calc(it).left===0)it.status="Sold out";});
-  if(!await saveNow()){alert("Couldn't save the stock change to Google Sheets, so the order is still New. Check your internet and tap Confirm again.");render();return false;}
+  if(!await saveNow()){alert(`Couldn't save the stock change to Google Sheets, so the order is still ${o.status}.`+" Check your internet and tap Confirm again.");render();return false;}
   o.status="Confirmed";if(!silent)await syncOrder(o,"Confirmed — stock updated. Send the confirmation message!");return true;
 }
 async function setOrderStatus(id,st){
@@ -613,6 +621,8 @@ function orderMsg(id,kind){
     else{m+=`Total: ${peso(o.total)} — ${o.payment.replace(" on delivery","")} on delivery${/gcash|maribank/i.test(o.payment)&&pay.length?"\n"+pay.join("\n"):""}\nLalamove fee is paid to the rider. Delivery is same day (no exact time) — the rider will message you.`;}
     return m+"\n\nThank you! 💜";
   }
+  if(kind==="reserved")return `Hi ${o.name}! 🔖 Thank you for reserving from ${shopName}! Your reservation ${o.id} is received:\n${items}\n\nThese are still on the way to us. I'll message you as soon as they arrive, then we'll arrange payment and ${o.delivery==="J&T"?"ship via J&T":"book your Lalamove"}.${sh.reserveNote?"\n"+sh.reserveNote:""}\n\nThank you! 💜`;
+  if(kind==="arrived")return `Hi ${o.name}! 🎉 Good news — your reserved ${(o.items||[]).map(x=>x.name).join(", ")} just arrived! Reservation ${o.id}.\n\nI'll send the confirmation and payment details next. Thank you for waiting! 💜`;
   if(kind==="shipped"){
     if(o.delivery==="J&T")return `Hi ${o.name}! 📦 Your order ${o.id} has been shipped via J&T Express.\nTracking / waybill no.: ${o.tracking||"(to follow)"}\nYou can track it on the J&T Express PH website or app.\nExpected delivery: ${o.eta}\nAttached is the proof of shipment. Thank you! 💜`;
     return `Hi ${o.name}! 🛵 Your order ${o.id} is on the way via Lalamove today.${o.tracking?`\nBooking ref: ${o.tracking}`:""}\nThe rider will message or call you. ${isPayBefore(o)?"":`Please prepare ${peso(o.total)} (${o.payment}). `}Thank you! 💜`;
@@ -624,6 +634,7 @@ function copyText(t,msg){navigator.clipboard?.writeText(t).then(()=>toast(msg||"
 /* ===================== Shop settings ===================== */
 const SHOP_FIELDS=[
   ["Shop",[["shopName","Shop name"],["tagline","Tagline"],["announcement","Announcement banner (optional)","e.g. New drop this Friday!"]]],
+  ["Reservations (items In transit)",[["reservations","Let buyers reserve In-transit items?","sel:yes,no"],["reserveNote","Reservation note shown to buyers (optional)","e.g. ₱100 downpayment to lock your slot · cancel anytime before arrival",true]]],
   ["Your contacts (shown to customers)",[["showContacts","Show contacts on the shop?","sel:no,yes"],["phone","Contact number"],["email","Email"],["messenger","Messenger link or username","e.g. m.me/yourpage"],["facebook","Facebook page link"],["instagram","Instagram"],["tiktok","TikTok"]]],
   ["Payment details (shown after a buyer orders)",[["gcashName","GCash account name"],["gcashNumber","GCash number"],["maribankName","MariBank account name"],["maribankNumber","MariBank account no."]]],
   ["Delivery",[["shipFrom","Ships from (city/area)","e.g. Quezon City"],["lalamoveNote","Lalamove note","",true],
@@ -648,7 +659,7 @@ function renderShop(){
     </div>
     <div id="modeBox">${modeBox(mode)}</div>
   </div>`;
-  h+=`<div class="note" style="margin-bottom:12px">Your shop shows only items with status <b>In stock</b> that have boxes left (${live.length} right now${live.length?": "+esc(live.map(i=>i.name).join(", ")):""}). Change an item's status to <b>In stock</b> when it arrives.</div>
+  h+=`<div class="note" style="margin-bottom:12px">Your shop shows only items with status <b>In stock</b> that have boxes left (${live.length} right now${live.length?": "+esc(live.map(i=>i.name).join(", ")):""}). Change an item's status to <b>In stock</b> when it arrives.${(()=>{const tr=S.items.filter(i=>i.status==="In transit"&&+i.price>0&&calc(i).left-resHeld(i.id)>0);return String(sh.reservations).toLowerCase()==="no"?"<br>🔖 Reservations are <b>off</b>.":`<br>🔖 Items <b>In transit</b> show under “On the way — reserve yours” (${tr.length} right now${tr.length?": "+esc(tr.map(i=>i.name).join(", ")):""}). Set the <b>Arrival date</b> on the item so buyers see when it's coming.`;})()}</div>
   <div class="toolbar"><button class="btn" onclick="copyText(shopLink(),'Shop link copied')">🔗 Copy shop link</button><a class="btn" href="${shopLink()}" target="_blank" style="text-decoration:none">🛍 Open shop</a></div>`;
   SHOP_FIELDS.forEach(([title,fields])=>{
     h+=`<h2>${title}</h2>${title.startsWith("Your contacts")?`<p class="meta" style="margin-top:-6px">On hold until your FB page is ready — keep “Show contacts” on <b>no</b>.</p>`:""}<div class="form">`;
