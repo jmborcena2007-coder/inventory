@@ -488,7 +488,7 @@ const NOT_ARRIVED=["Ordered","In transit","Subject to change"];
 function resArrived(o){return (o.items||[]).every(x=>{const it=S.items.find(i=>i.id===x.itemId);return !it||!NOT_ARRIVED.includes(it.status);});}
 function resHeld(id){return (S.orders||[]).filter(o=>o.status==="Reserved").reduce((a,o)=>a+(o.items||[]).filter(x=>x.itemId===id).reduce((b,x)=>b+(+x.qty||0),0),0);}
 function needsAction(o){return o.status==="New"||(o.status==="Reserved"&&resArrived(o));}
-function updateOrderCount(){const n=(S.orders||[]).filter(needsAction).length;const b=document.querySelector('#nav [data-v="orders"]');if(b)b.textContent=n?`Orders (${n})`:"Orders";}
+function updateOrderCount(){const O=S.orders||[],n=O.filter(o=>o.status==="New").length,r=O.filter(o=>o.status==="Reserved").length;const b=document.querySelector('#nav [data-v="orders"]');if(b)b.textContent=n||r?`Orders (${[n?n:"",r?"🔖"+r:""].filter(Boolean).join(" · ")})`:"Orders";}
 const isPayBefore=o=>/pay before/i.test(o.payment||"");
 const payMethod=o=>/gcash/i.test(o.payment)?"GCash":/maribank/i.test(o.payment)?"MariBank":"Cash";
 function fmtDT(s){if(!s)return "";const d=new Date(s);return isNaN(d)?s:d.toLocaleString("en-PH",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});}
